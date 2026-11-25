@@ -39,15 +39,15 @@ export class Api {
     return this.http.delete<T>(this.url(endpoint), { body });
   }
 
-  /**
-   * `POST` que devolve binário — o download de anexo. A resposta não é JSON,
-   * então o `responseType` tem de sair do padrão.
-   */
   /** `GET` que devolve binário — o PDF do plano gerado pelo backend. */
   getBlob(endpoint: string): Observable<Blob> {
     return this.http.get(this.url(endpoint), { responseType: 'blob' });
   }
 
+  /**
+   * `POST` que devolve binário — o download de anexo. A resposta não é JSON,
+   * então o `responseType` tem de sair do padrão.
+   */
   postBlob(endpoint: string, body: unknown): Observable<Blob> {
     return this.http.post(this.url(endpoint), body, { responseType: 'blob' });
   }

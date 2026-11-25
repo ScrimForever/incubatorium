@@ -89,6 +89,15 @@ describe('Api', () => {
     await promessa;
   });
 
+  it('getBlob pede GET com responseType blob', async () => {
+    const promessa = firstValueFrom(api.getBlob('/relatorios/questionario/7'));
+    const req = http.expectOne('/api/relatorios/questionario/7');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob(['%PDF']));
+    expect(await promessa).toBeInstanceOf(Blob);
+  });
+
   it('postForm envia x-www-form-urlencoded', async () => {
     const promessa = firstValueFrom(
       api.postForm('/auth/jwt/login', { username: 'a@b', password: 'x' }),
