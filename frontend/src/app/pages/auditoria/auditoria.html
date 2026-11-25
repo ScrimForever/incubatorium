@@ -1,0 +1,134 @@
+@if (user(); as u) {
+  <app-painel [user]="u" ativo="Auditoria">
+    <div class="auditoria-topo">
+      <div>
+        <h1>Auditoria</h1>
+        <p class="painel-subtitulo">
+          Quem entrou no sistema, quem foi recusado e quem trocou a senha, dos mais recentes para os
+          mais antigos.
+        </p>
+      </div>
+      <div class="auditoria-relatorios">
+        <button
+          type="button"
+          class="btn btn--secundario horarios-btn-p"
+          [disabled]="baixando() !== null"
+          (click)="baixar('acessos-sucesso')"
+        >
+          <app-icone nome="imprimir" />
+          {{ baixando() === 'acessos-sucesso' ? 'Gerando PDF...' : 'PDF de logins' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn--secundario horarios-btn-p"
+          [disabled]="baixando() !== null"
+          (click)="baixar('acessos-falha')"
+        >
+          <app-icone nome="imprimir" />
+          {{ baixando() === 'acessos-falha' ? 'Gerando PDF...' : 'PDF de recusados' }}
+        </button>
+      </div>
+    </div>
+
+    @if (erroRelatorio()) {
+      <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroRelatorio() }}</div>
+    }
+
+    <div class="lista-barra">
+      <div class="filtros" role="group" aria-label="Filtrar por evento">
+        @for (opcao of filtros; track opcao.valor) {
+          <button
+            type="button"
+            class="filtro"
+            [class.filtro--ativo]="evento() === opcao.valor"
+            [attr.aria-pressed]="evento() === opcao.valor"
+            (click)="trocarEvento(opcao.valor)"
+          >
+            {{ opcao.rotulo }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <form class="auditoria-filtros" [formGroup]="form" (ngSubmit)="filtrar()">
+      <div class="form-group auditoria-email">
+        <label for="aud-email">E-mail</label>
+        <input id="aud-email" type="search" formControlName="email" placeholder="E-mail exato" />
+      </div>
+      <div class="form-group">
+        <label for="aud-desde">De</label>
+        <input id="aud-desde" type="date" formControlName="desde" />
+      </div>
+      <div class="form-group">
+        <label for="aud-ate">Até</label>
+        <input id="aud-ate" type="date" formControlName="ate" />
+      </div>
+      <div class="auditoria-acoes">
+        <button type="button" class="btn btn--secundario" (click)="limpar()">Limpar</button>
+        <button type="submit" class="btn btn--azul">Filtrar</button>
+      </div>
+    </form>
+
+    @if (mensagemErro()) {
+      <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>
+    }
+
+    @if (carregando()) {
+      <p class="lista-aviso" role="status">Carregando os acessos…</p>
+    } @else if (!linhas().length && !mensagemErro()) {
+      <p class="lista-aviso" role="status">
+        <app-icone nome="lista" />
+        Nenhum acesso com esses filtros.
+      </p>
+    } @else if (linhas().length) {
+      <ul class="lista">
+        @for (linha of linhas(); track linha.id) {
+          <li class="lista-item">
+            <span class="lista-identidade">
+              <span class="lista-titulo">{{ linha.email }}</span>
+              <span class="lista-secundaria">
+                <app-icone nome="relogio" />
+                {{ linha.quando }}
+                @if (linha.ip) {
+                  · IP {{ linha.ip }}
+                }
+                @if (linha.navegador) {
+                  · {{ linha.navegador }}
+                }
+              </span>
+            </span>
+            <span class="lista-meta">
+              <span [class]="linha.classeEvento">{{ linha.rotuloEvento }}</span>
+              @if (linha.detalhe) {
+                <span class="lista-detalhe">{{ linha.detalhe }}</span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      <nav class="auditoria-paginas" aria-label="Páginas do histórico">
+        <button
+          type="button"
+          class="btn btn--secundario"
+          [disabled]="!temAnterior()"
+          (click)="irPara(-1)"
+        >
+          <app-icone nome="seta-esquerda" /> Mais recentes
+        </button>
+        <span role="status">{{ faixa() }}</span>
+        <button
+          type="button"
+          class="btn btn--secundario"
+          [disabled]="!temProxima()"
+          (click)="irPara(1)"
+        >
+          Mais antigos <app-icone nome="seta-direita" />
+        </button>
+      </nav>
+    }
+  </app-painel>
+} @else {
+  <main>
+    <p class="painel-carregando">Carregando...</p>
+  </main>
+}

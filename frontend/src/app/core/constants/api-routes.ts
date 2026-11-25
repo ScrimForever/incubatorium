@@ -1,3 +1,5 @@
+import { FiltroAcessos, RelatorioAcessos } from '../models/auditoria';
+
 /** Base do proxy - reescrita para http://127.0.0.1:8000 pelo proxy.conf.json. */
 export const API_BASE = '/api';
 
@@ -33,6 +35,14 @@ export const API_ROUTES = {
    * atual no frontend.
    */
   criarUsuario: '/usuarios',
+  /**
+   * Painel do colaborador (spec US4): a lista de incubados com situação e estado
+   * do plano, e a troca de situação (ativo, concluído, desistente).
+   */
+  incubados: {
+    painel: '/usuarios',
+    situacao: (email: string): string => `/usuarios/${encodeURIComponent(email)}/situacao`,
+  },
   /**
    * Questionário Plano de Negócios. Uma rota só, três verbos: `GET` lê (e
    * devolve `false` quando ainda não existe), `POST` cria e `PUT` atualiza.
@@ -85,6 +95,14 @@ export const API_ROUTES = {
       `/arquivos/questionario/download/${aba}/0${doDono(dono)}`,
   },
   /**
+   * Auditoria de acessos (só admin): logins com e sem sucesso e trocas de senha,
+   * mais recentes primeiro, e os dois relatórios em PDF.
+   */
+  auditoria: {
+    acessos: (filtro: FiltroAcessos): string => `/auditoria/acessos${consulta(filtro)}`,
+    relatorio: (tipo: RelatorioAcessos): string => `/relatorios/${tipo}`,
+  },
+  /**
    * Agenda de consultoria (`docs/plano-consultorias.md`). O consultor abre janelas
    * (data + faixa) que o backend fatia em horários; o incubado reserva um horário.
    * Sem aceite nem status: reservado é marcado, cancelado some.
@@ -113,4 +131,16 @@ export const API_ROUTES = {
 /** `?email=` dos anexos de outra pessoa; vazio quando o dono é quem está logado. */
 function doDono(dono?: string): string {
   return dono ? `?email=${encodeURIComponent(dono)}` : '';
+}
+
+/** Query string só com os filtros preenchidos, já escapada. */
+function consulta(filtro: FiltroAcessos): string {
+  const params = new URLSearchParams();
+  for (const [chave, valor] of Object.entries(filtro)) {
+    if (valor !== undefined && valor !== '') {
+      params.set(chave, String(valor));
+    }
+  }
+  const texto = params.toString();
+  return texto ? `?${texto}` : '';
 }

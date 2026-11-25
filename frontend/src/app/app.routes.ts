@@ -6,6 +6,7 @@ import { authGuard } from './core/guards/auth-guard';
 import { guestGuard } from './core/guards/guest-guard';
 import { adminGuard } from './core/guards/admin-guard';
 import { avaliadorGuard } from './core/guards/avaliador-guard';
+import { colaboradorGuard } from './core/guards/colaborador-guard';
 import { consultorGuard } from './core/guards/consultor-guard';
 import { incubadoGuard } from './core/guards/incubado-guard';
 import {
@@ -129,6 +130,18 @@ export const routes: Routes = [
     title: 'TecCampos - Usuários',
     canActivate: [authGuard, adminGuard],
     loadComponent: () => import('./pages/usuarios/usuarios').then((m) => m.Usuarios),
+  },
+  {
+    path: 'incubados',
+    title: 'TecCampos - Incubados',
+    canActivate: [authGuard, colaboradorGuard],
+    loadComponent: () => import('./pages/incubados/incubados').then((m) => m.Incubados),
+  },
+  {
+    path: 'auditoria',
+    title: 'TecCampos - Auditoria',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () => import('./pages/auditoria/auditoria').then((m) => m.Auditoria),
   },
   {
     path: 'monitoramento',

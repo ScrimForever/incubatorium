@@ -1,0 +1,49 @@
+.auditoria-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.auditoria-relatorios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lista-barra {
+  margin-bottom: 12px;
+}
+
+.auditoria-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 23px;
+}
+
+.auditoria-filtros .form-group {
+  margin: 0;
+}
+
+.auditoria-email {
+  flex: 1;
+  min-width: 220px;
+}
+
+.auditoria-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.auditoria-paginas {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  color: var(--texto-suave);
+  font-size: 14px;
+}

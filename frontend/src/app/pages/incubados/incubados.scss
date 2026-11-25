@@ -1,0 +1,33 @@
+.lista-barra {
+  margin-bottom: 23px;
+}
+
+.incubados-busca {
+  flex: 1;
+  margin: 0;
+}
+
+.incubados-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Cada opção é um alvo de toque inteiro, não só a bolinha do rádio. */
+.incubados-opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #d9dee5;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.incubados-opcao:has(input:checked) {
+  border-color: #2469b3;
+  color: #2469b3;
+}

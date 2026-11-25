@@ -20,6 +20,10 @@ export const APP_ROUTES = {
    *  vezes quebra o e-mail (`@` vira `%2540`). */
   planoDe: (email: string): string => `/planos-de-negocio/${email}`,
   usuarios: '/usuarios',
+  /** Painel do colaborador: os incubados e a situação de cada um no programa. */
+  incubados: '/incubados',
+  /** Histórico de acessos e relatórios em PDF, só para a coordenação. */
+  auditoria: '/auditoria',
   /** Acompanhamento dos incubados aprovados (por ora, o painel do sistema antigo). */
   monitoramento: '/monitoramento',
   /** Agenda de consultoria do consultor: abrir, editar e cancelar horários. */

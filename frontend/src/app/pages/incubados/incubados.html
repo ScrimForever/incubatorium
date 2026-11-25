@@ -1,0 +1,150 @@
+@if (user(); as u) {
+  <app-painel [user]="u" ativo="Incubados">
+    <h1>Incubados</h1>
+    <p class="painel-subtitulo">
+      Todos os incubados da TecCampos, com a situação no programa e o andamento do plano. Marque
+      quem concluiu ou desistiu — o histórico de cada um continua guardado.
+    </p>
+
+    <div class="lista-barra">
+      <div class="filtros" role="group" aria-label="Filtrar por situação">
+        @for (opcao of filtros; track opcao.valor) {
+          <button
+            type="button"
+            class="filtro"
+            [class.filtro--ativo]="filtro() === opcao.valor"
+            [attr.aria-pressed]="filtro() === opcao.valor"
+            (click)="trocarFiltro(opcao.valor)"
+          >
+            {{ opcao.rotulo }}
+          </button>
+        }
+      </div>
+      <div class="form-group lista-busca incubados-busca">
+        <label for="busca-incubado" class="apenas-leitor-tela">Buscar por e-mail</label>
+        <input
+          id="busca-incubado"
+          type="search"
+          [formControl]="busca"
+          placeholder="Buscar por e-mail"
+        />
+      </div>
+    </div>
+
+    @if (mensagemErro()) {
+      <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>
+    }
+
+    @if (carregando()) {
+      <p class="lista-aviso" role="status">Carregando os incubados…</p>
+    } @else if (mensagemErro()) {
+      <!-- O erro já está à vista acima; a lista fica de fora. -->
+    } @else if (semNinguem()) {
+      <!-- O backend só lista quem já tem situação, e hoje nada a define (T079). -->
+      <p class="lista-aviso" role="status">
+        <app-icone nome="equipe" />
+        Nenhum incubado com situação definida ainda. O sistema ainda não marca os incubados novos
+        como ativos; eles aparecem aqui assim que isso estiver ligado.
+      </p>
+    } @else if (!linhas().length) {
+      <p class="lista-aviso" role="status">
+        <app-icone nome="equipe" />
+        Nenhum incubado nesta situação.
+      </p>
+    } @else {
+      <ul class="lista">
+        @for (linha of linhasPaginadas(); track linha.email) {
+          <li class="lista-item">
+            <span class="lista-identidade">
+              <span class="lista-titulo">{{ linha.email }}</span>
+              <span class="lista-secundaria">
+                <app-icone nome="documento" />
+                Plano: <span [class]="linha.classePlano">{{ linha.rotuloPlano }}</span>
+              </span>
+            </span>
+            <span class="lista-meta">
+              <span [class]="linha.classeSituacao">{{ linha.rotuloSituacao }}</span>
+            </span>
+            <button
+              type="button"
+              class="btn btn--secundario horarios-btn-p"
+              [attr.aria-label]="'Alterar a situação de ' + linha.email"
+              (click)="abrirModal(linha)"
+            >
+              <app-icone nome="lapis" />
+              Alterar situação
+            </button>
+          </li>
+        }
+      </ul>
+      <app-paginacao
+        [pagina]="paginaAtual()"
+        [totalPaginas]="totalPaginas()"
+        [totalItens]="linhas().length"
+        [porPagina]="porPagina"
+        (irPara)="irParaPagina($event)"
+      />
+    }
+  </app-painel>
+} @else {
+  <main>
+    <p class="painel-carregando">Carregando...</p>
+  </main>
+}
+
+@if (alterando(); as alvo) {
+  <div class="overlay">
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="situacao-titulo"
+      tabindex="-1"
+    >
+      <header class="modal-header">
+        <h2 id="situacao-titulo">Alterar situação</h2>
+        <button type="button" class="close" aria-label="Fechar" (click)="fecharModal()">
+          &times;
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <p>
+          Situação de <strong>{{ alvo.email }}</strong> no programa. Concluído e desistente tiram o
+          incubado dos ativos; o plano e o histórico dele continuam guardados.
+        </p>
+        <fieldset class="incubados-opcoes">
+          <legend class="apenas-leitor-tela">Nova situação</legend>
+          @for (opcao of situacoes; track opcao.valor) {
+            <label class="incubados-opcao">
+              <input type="radio" [value]="opcao.valor" [formControl]="novaSituacao" />
+              {{ opcao.rotulo }}
+            </label>
+          }
+        </fieldset>
+        @if (erroModal()) {
+          <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroModal() }}</div>
+        }
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn btn--secundario"
+          [disabled]="salvando()"
+          (click)="fecharModal()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn--azul"
+          [disabled]="salvando() || semMudanca()"
+          (click)="salvar()"
+        >
+          {{ salvando() ? 'Salvando...' : 'Salvar' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}
