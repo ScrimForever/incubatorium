@@ -2898,7 +2898,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.13.5" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "resend", specifier = ">=2.55.0" },
-    { name = "sentry-sdk", extras = ["asyncpg", "fastapi", "loguru", "sqlalchemy"], specifier = ">=2.74.0" },
+    { name = "sentry-sdk", specifier = ">=3.0.2" },
     { name = "sqlalchemy", specifier = ">=2.0.52" },
     { name = "uvicorn", specifier = ">=0.52.4" },
 ]

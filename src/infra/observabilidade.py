@@ -21,15 +21,19 @@ def configurar_observabilidade(settings: Settings) -> bool:
         traces_sample_rate=settings.sentry_traces_sample_rate,
         profile_session_sample_rate=settings.sentry_profile_session_sample_rate,
         profile_lifecycle="trace",
-        # sem IP, cookies e headers de auth; o e-mail do usuário vai por `set_user`
-        send_default_pii=False,
-        enable_logs=True,
+        # sem IP, cookies nem corpos de requisição; headers sensíveis (auth) caem no denylist
+        # padrão do SDK; o e-mail do usuário vai por `set_user`
+        data_collection={
+            "user_info": False,
+            "cookies": {"mode": "off"},
+            "http_bodies": [],
+        },
         integrations=[
             AsyncPGIntegration(),
             LoguruIntegration(
-                level=LoggingLevels.INFO.value,
+                level=LoggingLevels.INFO.value,  # Sentry Logs
+                breadcrumb_level=LoggingLevels.INFO.value,
                 event_level=LoggingLevels.ERROR.value,
-                sentry_logs_level=LoggingLevels.INFO.value,
             ),
         ],
     )
