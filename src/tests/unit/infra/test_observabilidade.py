@@ -23,4 +23,5 @@ def test_com_dsn_inicializa_com_ambiente_e_amostragem(mocker):
     assert opcoes["dsn"] == settings.sentry_dsn
     assert opcoes["environment"] == "producao"
     assert opcoes["traces_sample_rate"] == 0.25
-    assert opcoes["send_default_pii"] is False
+    assert opcoes["data_collection"]["user_info"] is False
+    assert opcoes["data_collection"]["http_bodies"] == []
