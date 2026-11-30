@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, forkJoin, map, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { API_ROUTES } from '../constants/api-routes';
 import { Api } from '../http/api';
 import { ApiError, SessionUser } from '../models/auth';
@@ -53,6 +53,52 @@ export class PlanosService {
     return this.todos().pipe(
       map((planos) =>
         planos.filter((plano) => !status || plano.status_questionario === status).map(resumoDe),
+      ),
+    );
+  }
+
+  /**
+   * Um resumo por e-mail, para mostrar nome e negócio nas listas. Conta apagada e
+   * recriada deixa plano órfão com o mesmo e-mail: fica o que tem nome preenchido.
+   */
+  porEmail(): Observable<Map<string, PlanoResumo>> {
+    return this.listar().pipe(
+      map((planos) => {
+        const mapa = new Map<string, PlanoResumo>();
+        for (const plano of planos) {
+          const atual = mapa.get(plano.usuario_email);
+          if (!atual || (!atual.nome_negocio && !atual.nome_proponente)) {
+            mapa.set(plano.usuario_email, plano);
+          }
+        }
+        return mapa;
+      }),
+    );
+  }
+
+  /**
+   * Resumo de cada e-mail lendo o plano um a um. É o caminho do colaborador, para
+   * quem o `/questionario/todos` volta vazio; plano que falhar fica de fora.
+   */
+  resumosDe(emails: readonly string[]): Observable<Map<string, PlanoResumo>> {
+    if (!emails.length) {
+      return of(new Map());
+    }
+    return forkJoin(
+      emails.map((email) =>
+        this.plano(email).pipe(
+          map((plano) => resumoDe(plano)),
+          catchError(() => of(null)),
+        ),
+      ),
+    ).pipe(
+      map(
+        (resumos) =>
+          new Map(
+            resumos
+              .filter((r): r is PlanoResumo => r !== null)
+              .map((r, i) => [r.usuario_email || emails[i], r]),
+          ),
       ),
     );
   }

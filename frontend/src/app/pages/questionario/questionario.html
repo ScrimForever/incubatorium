@@ -2,7 +2,10 @@
      relê o plano aprovado também ali; quem preenche e quem avalia segue em tela
      cheia. O conteúdo é o mesmo nos dois casos. -->
 @if ((ehCoordenacao() || ehProprio()) && user(); as u) {
-  <app-painel [user]="u" [ativo]="ehProprio() ? 'Meu plano' : 'Planos de negócio'">
+  <app-painel
+    [user]="u"
+    [ativo]="ehProprio() ? 'Meu plano' : ehColaborador() ? 'Incubados' : 'Planos de negócio'"
+  >
     <div class="quest quest--avaliacao quest--leitura quest--painel">
       <ng-container [ngTemplateOutlet]="conteudo" />
     </div>
@@ -39,10 +42,10 @@
     </p>
   } @else if (ehAvaliacao()) {
     <a
-      [routerLink]="voltarLista"
+      [routerLink]="voltarLista()"
       class="btn btn--secundario horarios-btn-p"
       style="margin-bottom: 20px"
-      >← Todos os planos</a
+      >{{ ehColaborador() ? '← Incubados' : '← Todos os planos' }}</a
     >
     <h1>Plano de negócios</h1>
     @if (ehCoordenacao()) {
@@ -85,8 +88,13 @@
       </div>
     } @else {
       <p class="quest-subtitulo">
-        Leitura do plano de {{ email() }}. Dê a sua nota e o comentário em cada etapa — as respostas
-        não podem ser alteradas aqui.
+        @if (ehColaborador()) {
+          Leitura do plano de {{ email() }}, com a nota de cada etapa já avaliada.
+          <span [class]="'selo selo--' + statusPlano()">{{ rotuloStatusPlano() }}</span>
+        } @else {
+          Leitura do plano de {{ email() }}. Dê a sua nota e o comentário em cada etapa — as
+          respostas não podem ser alteradas aqui.
+        }
       </p>
     }
   } @else {

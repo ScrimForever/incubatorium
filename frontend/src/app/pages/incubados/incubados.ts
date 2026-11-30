@@ -8,13 +8,24 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 
+import { RouterLink } from '@angular/router';
+
+import { APP_ROUTES } from '../../core/constants/app-constants';
 import { ApiError, SessionUser } from '../../core/models/auth';
-import { IncubadoResumo, ROTULO_SITUACAO, SituacaoIncubacao } from '../../core/models/incubado';
+import {
+  CLASSE_SITUACAO,
+  IncubadoResumo,
+  ROTULO_SITUACAO,
+  SituacaoIncubacao,
+} from '../../core/models/incubado';
+import { PlanoResumo } from '../../core/models/plano';
 import { ROTULO_STATUS } from '../../core/models/questionario';
 import { Auth } from '../../core/services/auth';
 import { IncubadosService } from '../../core/services/incubados';
+import { PlanosService } from '../../core/services/planos';
 import { ToastService } from '../../core/services/toast';
 import { Icone } from '../../shared/components/icone/icone';
 import { Paginacao } from '../../shared/components/paginacao/paginacao';
@@ -30,21 +41,14 @@ const FILTROS: readonly { valor: SituacaoIncubacao | 'todos'; rotulo: string }[]
   ...SITUACOES.map((valor) => ({ valor, rotulo: ROTULO_SITUACAO[valor] })),
 ];
 
-/**
- * Cor do selo: ativo é verde (está no programa), concluído é neutro (saiu bem),
- * desistente fica no vermelho padrão do selo.
- */
-const CLASSE_SITUACAO: Record<SituacaoIncubacao, string> = {
-  ativo: 'selo selo--ok',
-  concluido: 'selo selo--neutro',
-  desistente: 'selo',
-};
-
 interface Linha extends IncubadoResumo {
+  readonly nome: string;
+  readonly negocio: string;
   readonly rotuloSituacao: string;
   readonly classeSituacao: string;
   readonly rotuloPlano: string;
   readonly classePlano: string;
+  readonly rotaPlano: string;
 }
 
 /**
@@ -54,7 +58,7 @@ interface Linha extends IncubadoResumo {
 @Component({
   selector: 'app-incubados',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Painel, Icone, Paginacao, ReactiveFormsModule],
+  imports: [Painel, Icone, Paginacao, ReactiveFormsModule, RouterLink],
   templateUrl: './incubados.html',
   styleUrl: './incubados.scss',
   host: { '(document:keydown.escape)': 'fecharModal()' },
@@ -63,6 +67,7 @@ export class Incubados implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(Auth);
   private readonly incubados = inject(IncubadosService);
+  private readonly planos = inject(PlanosService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -74,6 +79,8 @@ export class Incubados implements OnInit {
   protected readonly busca = this.fb.nonNullable.control('');
   private readonly termo = signal('');
   private readonly resumos = signal<IncubadoResumo[]>([]);
+  /** Nome e negócio vêm da etapa 1 do plano; o painel do backend só traz o e-mail. */
+  private readonly nomes = signal(new Map<string, PlanoResumo>());
 
   /** Nenhum incubado no servidor — diferente de "nenhum neste filtro". */
   protected readonly semNinguem = computed(() => !this.resumos().length);
@@ -95,16 +102,20 @@ export class Incubados implements OnInit {
   protected readonly linhas = computed<Linha[]>(() => {
     const termo = this.termo().trim().toLowerCase();
     const filtro = this.filtro();
+    const nomes = this.nomes();
     return this.resumos()
       .filter((i) => filtro === 'todos' || i.situacao === filtro)
-      .filter((i) => !termo || i.email.toLowerCase().includes(termo))
       .map((i) => ({
         ...i,
+        nome: nomes.get(i.email)?.nome_proponente || '',
+        negocio: nomes.get(i.email)?.nome_negocio || '',
         rotuloSituacao: ROTULO_SITUACAO[i.situacao],
         classeSituacao: CLASSE_SITUACAO[i.situacao],
         rotuloPlano: ROTULO_STATUS[i.status_questionario],
         classePlano: `selo selo--${i.status_questionario}`,
-      }));
+        rotaPlano: APP_ROUTES.planoDoIncubado(i.email),
+      }))
+      .filter((i) => !termo || `${i.nome} ${i.negocio} ${i.email}`.toLowerCase().includes(termo));
   });
 
   protected readonly totalPaginas = computed(() =>
@@ -207,6 +218,7 @@ export class Incubados implements OnInit {
         next: (lista) => {
           this.resumos.set([...lista].sort((a, b) => a.email.localeCompare(b.email)));
           this.carregando.set(false);
+          this.buscarNomes(lista.map((i) => i.email));
         },
         error: (err: ApiError) => {
           this.resumos.set([]);
@@ -214,5 +226,16 @@ export class Incubados implements OnInit {
           this.mensagemErro.set(err.message);
         },
       });
+  }
+
+  /** O nome é conforto: sem os planos, a linha mostra o e-mail. */
+  private buscarNomes(emails: string[]): void {
+    this.planos
+      .resumosDe(emails)
+      .pipe(
+        catchError(() => of(new Map<string, PlanoResumo>())),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((mapa) => this.nomes.set(mapa));
   }
 }

@@ -429,13 +429,6 @@ export class MeusHorarios implements OnInit {
           modal.incubado
             ? `Horário tirado. A reserva de ${modal.incubado} foi cancelada, com aviso por e-mail.`
             : 'Horário tirado da agenda.',
-          undefined,
-          // Hoje o backend responde 500 aqui (divergência 10 do CLAUDE.md):
-          // "tente novamente" não resolve, então a tela diz o que dá para fazer.
-          (err) =>
-            err.code === 'SERVER_ERROR'
-              ? 'O servidor ainda não consegue tirar um horário avulso — erro conhecido, já reportado. Por enquanto, edite ou cancele a faixa inteira.'
-              : err.message,
         );
         return;
       case 'remarcar': {

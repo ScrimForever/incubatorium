@@ -86,3 +86,9 @@
 .consultorias-campos .field-error:empty {
   display: none;
 }
+
+/* Ação destrutiva secundária: contorno e texto de erro, como manda o padrão. */
+.consultorias-cancelar {
+  color: var(--erro-texto);
+  border-color: var(--erro-texto);
+}

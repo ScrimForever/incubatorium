@@ -158,7 +158,9 @@ export class Questionario implements OnInit {
   protected readonly ehAvaliacao = computed(
     () => this.modo() === 'avaliacao' || this.modo() === 'leitura',
   );
-  protected readonly voltarLista = APP_ROUTES.planosDeNegocio;
+  protected readonly voltarLista = computed(() =>
+    this.ehColaborador() ? APP_ROUTES.incubados : APP_ROUTES.planosDeNegocio,
+  );
 
   protected readonly user = signal<SessionUser | null>(null);
   protected readonly json = signal<JsonQuestionario>(documentoVazio());
@@ -233,8 +235,8 @@ export class Questionario implements OnInit {
    */
   protected readonly formularioAberto = computed(
     () =>
-      // A coordenação decide, não avalia: para ela o card é sempre leitura.
-      !this.ehCoordenacao() &&
+      // A coordenação decide e o colaborador acompanha: para eles o card é leitura.
+      !this.ehLeitor() &&
       !this.ehProprio() &&
       !this.etapaBloqueada() &&
       (this.minhaDaEtapa() === null || this.editandoNota() === this.numero()),
@@ -287,14 +289,14 @@ export class Questionario implements OnInit {
     }
     // Fora a minha, o rótulo é neutro: quem avaliou vai na assinatura, no
     // rodapé do card, com nome e e-mail — não no título.
-    return this.minhaDaEtapa() && !this.ehCoordenacao() ? 'Sua avaliação' : 'Avaliação';
+    return this.minhaDaEtapa() && !this.ehLeitor() ? 'Sua avaliação' : 'Avaliação';
   });
 
   protected readonly rotuloComentario = computed(() => {
     if (this.formularioAberto()) {
       return 'Notas e observações';
     }
-    return this.minhaDaEtapa() && !this.ehCoordenacao()
+    return this.minhaDaEtapa() && !this.ehLeitor()
       ? 'Suas notas e observações'
       : 'Notas e observações';
   });
@@ -355,6 +357,17 @@ export class Questionario implements OnInit {
   protected readonly ehCoordenacao = computed(
     () => this.ehAvaliacao() && this.user()?.role === 'admin',
   );
+
+  /**
+   * Abriu o plano alheio sem dar nota: a coordenação e o colaborador. Para eles o
+   * card é leitura e a trilha marca as etapas avaliadas por qualquer consultor.
+   */
+  protected readonly ehLeitor = computed(
+    () => this.ehAvaliacao() && this.user()?.role !== 'avaliador',
+  );
+
+  /** O colaborador chega pela lista de Incubados, e é para lá que volta. */
+  protected readonly ehColaborador = computed(() => this.user()?.role === 'colaborador');
 
   /**
    * Plano aberto por quem avalia ou decide: as respostas do incubado ficam
@@ -703,7 +716,7 @@ export class Questionario implements OnInit {
     const minhas = this.minhas();
     // Para a coordenação, "completa" é etapa avaliada por qualquer consultor —
     // ela não dá nota, então marcar só as dela deixaria a trilha sempre cinza.
-    const coordenacao = this.ehCoordenacao() || this.ehProprio();
+    const coordenacao = this.ehLeitor() || this.ehProprio();
     return NUMEROS_ETAPA.map((numero) => ({
       numero,
       rotulo: ROTULO_CURTO[numero],
@@ -728,7 +741,7 @@ export class Questionario implements OnInit {
       return progresso(this.json());
     }
     const feitas =
-      this.ehCoordenacao() || this.ehProprio() ? this.etapasAvaliadas() : this.minhas().size;
+      this.ehLeitor() || this.ehProprio() ? this.etapasAvaliadas() : this.minhas().size;
     return Math.round((feitas / NUMEROS_ETAPA.length) * 100);
   });
 

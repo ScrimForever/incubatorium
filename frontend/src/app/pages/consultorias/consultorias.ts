@@ -146,6 +146,8 @@ export class Consultorias implements OnInit {
     () => this.linhas().find((linha) => linha.id === this.abertaId()) ?? null,
   );
   protected readonly remarcando = signal(false);
+  /** Passo de confirmação do cancelamento: some com o horário e avisa o incubado. */
+  protected readonly cancelando = signal(false);
   /** A consultoria em chamada; a modal fecha para o vídeo ocupar a tela. */
   protected readonly emChamada = signal<Linha | null>(null);
   protected readonly formHorario = this.fb.nonNullable.group({ hora_inicio: '', hora_fim: '' });
@@ -187,14 +189,12 @@ export class Consultorias implements OnInit {
 
     // O nome do negócio é conforto: sem os planos, a lista mostra o e-mail.
     this.planos
-      .listar()
+      .porEmail()
       .pipe(
-        catchError(() => of([] as PlanoResumo[])),
+        catchError(() => of(new Map<string, PlanoResumo>())),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((planos) =>
-        this.nomes.set(new Map(planos.map((plano) => [plano.usuario_email, plano]))),
-      );
+      .subscribe((mapa) => this.nomes.set(mapa));
 
     this.executar(of(null), '');
   }
@@ -202,12 +202,16 @@ export class Consultorias implements OnInit {
   protected abrir(linha: Linha): void {
     this.abertaId.set(linha.id);
     this.remarcando.set(false);
+    this.cancelando.set(false);
     this.erroModal.set('');
+    // O aviso da ação anterior não é desta consultoria.
+    this.mensagemSucesso.set('');
   }
 
   protected fechar(): void {
     this.abertaId.set(null);
     this.remarcando.set(false);
+    this.cancelando.set(false);
     this.erroModal.set('');
   }
 
@@ -241,6 +245,18 @@ export class Consultorias implements OnInit {
     );
   }
 
+  /** `DELETE /consultorias/horarios/{id}`: o backend apaga e avisa o incubado. */
+  protected cancelarConsultoria(): void {
+    const linha = this.aberta();
+    if (!linha || this.salvando()) {
+      return;
+    }
+    this.executar(
+      this.service.tirarHorario(linha.id),
+      `Consultoria cancelada. O aviso por e-mail vai para ${linha.email}.`,
+    );
+  }
+
   /** Relê a agenda depois de toda escrita; erro com o detalhe aberto fica nele. */
   private executar(acao: Observable<unknown>, sucesso: string): void {
     this.salvando.set(true);
@@ -259,6 +275,7 @@ export class Consultorias implements OnInit {
           this.carregando.set(false);
           this.salvando.set(false);
           this.remarcando.set(false);
+          this.cancelando.set(false);
           this.mensagemSucesso.set(sucesso);
         },
         error: (err: ApiError) => {

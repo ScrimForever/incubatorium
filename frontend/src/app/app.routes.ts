@@ -138,6 +138,15 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/incubados/incubados').then((m) => m.Incubados),
   },
   {
+    // O mesmo questionário em modo avaliação: para o colaborador é só leitura
+    // (sem nota, sem ajuste, sem decisão), e o Voltar leva de volta a Incubados.
+    path: 'incubados/:email',
+    title: 'TecCampos - Plano do incubado',
+    data: { modo: 'avaliacao' },
+    canActivate: [authGuard, colaboradorGuard],
+    loadComponent: () => import('./pages/questionario/questionario').then((m) => m.Questionario),
+  },
+  {
     path: 'auditoria',
     title: 'TecCampos - Auditoria',
     canActivate: [authGuard, adminGuard],

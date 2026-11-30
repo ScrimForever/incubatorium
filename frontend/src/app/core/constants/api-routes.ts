@@ -116,14 +116,14 @@ export const API_ROUTES = {
     janela: (id: number): string => `/consultorias/janelas/${id}`,
     /** Cancela todas as janelas do consultor nas datas do corpo. */
     cancelarDias: '/consultorias/janelas/cancelar',
-    /** `PATCH` remarca um horário dentro da janela; `DELETE` tira (hoje responde 500). */
+    /** `PATCH` remarca um horário dentro da janela; `DELETE` tira (e avisa quem reservou). */
     horario: (id: number): string => `/consultorias/horarios/${id}`,
     /** Horários livres e futuros — só incubado. */
     livres: '/consultorias/horarios',
     /** As reservas futuras do incubado logado. */
     minhas: '/consultorias/minhas',
     reservar: (id: number): string => `/consultorias/horarios/${id}/reservar`,
-    /** Cancela a reserva do incubado (hoje responde 500). */
+    /** Cancela a reserva do incubado. */
     reserva: (id: number): string => `/consultorias/horarios/${id}/reserva`,
   },
 } as const;

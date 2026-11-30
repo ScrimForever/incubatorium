@@ -31,6 +31,7 @@ import { Painel } from '../../shared/components/painel/painel';
 import { ToggleSenha } from '../../shared/components/toggle-senha/toggle-senha';
 import { Mascara, mascararValorSalvo } from '../../shared/directives/mascara';
 import { ToastService } from '../../core/services/toast';
+import { CLASSE_SITUACAO, ROTULO_SITUACAO } from '../../core/models/incubado';
 
 const PAPEIS: readonly { papel: Role; descricao: string }[] = [
   { papel: 'admin', descricao: 'Acesso total, incluindo esta tela de usuários.' },
@@ -127,6 +128,9 @@ export class Usuarios implements OnInit {
 
   protected readonly papeis = PAPEIS;
   protected readonly rotuloPapel = ROLE_LABEL;
+  /** Situação do incubado no programa, a mesma do painel do colaborador. */
+  protected readonly rotuloSituacao = ROTULO_SITUACAO;
+  protected readonly classeSituacao = CLASSE_SITUACAO;
   protected readonly filtros = FILTROS;
   protected readonly rotuloFiltro = ROTULO_FILTRO;
   protected readonly filtro = signal<Filtro>('todos');

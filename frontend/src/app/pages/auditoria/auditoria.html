@@ -16,7 +16,7 @@
           (click)="baixar('acessos-sucesso')"
         >
           <app-icone nome="imprimir" />
-          {{ baixando() === 'acessos-sucesso' ? 'Gerando PDF...' : 'PDF de logins' }}
+          {{ baixando() === 'acessos-sucesso' ? 'Gerando PDF...' : 'Acessos com sucesso' }}
         </button>
         <button
           type="button"
@@ -25,7 +25,7 @@
           (click)="baixar('acessos-falha')"
         >
           <app-icone nome="imprimir" />
-          {{ baixando() === 'acessos-falha' ? 'Gerando PDF...' : 'PDF de recusados' }}
+          {{ baixando() === 'acessos-falha' ? 'Gerando PDF...' : 'Acessos com falha' }}
         </button>
       </div>
     </div>
@@ -34,38 +34,48 @@
       <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroRelatorio() }}</div>
     }
 
-    <div class="lista-barra">
-      <div class="filtros" role="group" aria-label="Filtrar por evento">
-        @for (opcao of filtros; track opcao.valor) {
-          <button
-            type="button"
-            class="filtro"
-            [class.filtro--ativo]="evento() === opcao.valor"
-            [attr.aria-pressed]="evento() === opcao.valor"
-            (click)="trocarEvento(opcao.valor)"
-          >
-            {{ opcao.rotulo }}
-          </button>
-        }
+    <form [formGroup]="form" (ngSubmit)="filtrar()">
+      <div class="lista-barra">
+        <div class="form-group lista-busca">
+          <label for="aud-email" class="apenas-leitor-tela">E-mail</label>
+          <input
+            id="aud-email"
+            type="search"
+            formControlName="email"
+            placeholder="Buscar por e-mail exato"
+          />
+        </div>
+        <div class="filtros" role="group" aria-label="Filtrar por evento">
+          @for (opcao of filtros; track opcao.valor) {
+            <button
+              type="button"
+              class="filtro"
+              [class.filtro--ativo]="evento() === opcao.valor"
+              [attr.aria-pressed]="evento() === opcao.valor"
+              (click)="trocarEvento(opcao.valor)"
+            >
+              {{ opcao.rotulo }}
+            </button>
+          }
+        </div>
       </div>
-    </div>
 
-    <form class="auditoria-filtros" [formGroup]="form" (ngSubmit)="filtrar()">
-      <div class="form-group auditoria-email">
-        <label for="aud-email">E-mail</label>
-        <input id="aud-email" type="search" formControlName="email" placeholder="E-mail exato" />
-      </div>
-      <div class="form-group">
-        <label for="aud-desde">De</label>
-        <input id="aud-desde" type="date" formControlName="desde" />
-      </div>
-      <div class="form-group">
-        <label for="aud-ate">Até</label>
-        <input id="aud-ate" type="date" formControlName="ate" />
-      </div>
-      <div class="auditoria-acoes">
-        <button type="button" class="btn btn--secundario" (click)="limpar()">Limpar</button>
-        <button type="submit" class="btn btn--azul">Filtrar</button>
+      <div class="auditoria-periodo">
+        <span class="auditoria-periodo-rotulo"><app-icone nome="agenda" />Período</span>
+        <label class="auditoria-data">
+          <span>De</span>
+          <input type="date" formControlName="desde" />
+        </label>
+        <label class="auditoria-data">
+          <span>Até</span>
+          <input type="date" formControlName="ate" />
+        </label>
+        <div class="auditoria-acoes">
+          <button type="button" class="btn btn--secundario horarios-btn-p" (click)="limpar()">
+            Limpar
+          </button>
+          <button type="submit" class="btn btn--azul horarios-btn-p">Filtrar</button>
+        </div>
       </div>
     </form>
 

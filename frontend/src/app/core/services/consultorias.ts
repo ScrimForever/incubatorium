@@ -52,7 +52,7 @@ export class ConsultoriasService {
     return this.api.patch<Horario>(API_ROUTES.consultorias.horario(id), alteracao);
   }
 
-  /** Hoje responde 500 no backend (`MissingGreenlet`) — a tela ainda não oferece. */
+  /** Tira o horário da agenda; com reserva, o backend avisa o incubado por e-mail. */
   tirarHorario(id: number): Observable<void> {
     return this.api.delete<void>(API_ROUTES.consultorias.horario(id));
   }
@@ -72,7 +72,7 @@ export class ConsultoriasService {
     return this.api.post<Horario>(API_ROUTES.consultorias.reservar(id));
   }
 
-  /** Hoje responde 500 no backend (`FOR UPDATE` com outer join). */
+  /** O incubado desfaz a própria reserva; o horário volta a ficar livre. */
   cancelarReserva(id: number): Observable<void> {
     return this.api.delete<void>(API_ROUTES.consultorias.reserva(id));
   }

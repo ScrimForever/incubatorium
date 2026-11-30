@@ -7,6 +7,15 @@
     </p>
 
     <div class="lista-barra">
+      <div class="form-group lista-busca">
+        <label for="busca-incubado" class="apenas-leitor-tela">Buscar por nome ou e-mail</label>
+        <input
+          id="busca-incubado"
+          type="search"
+          [formControl]="busca"
+          placeholder="Buscar por nome, negócio ou e-mail"
+        />
+      </div>
       <div class="filtros" role="group" aria-label="Filtrar por situação">
         @for (opcao of filtros; track opcao.valor) {
           <button
@@ -19,15 +28,6 @@
             {{ opcao.rotulo }}
           </button>
         }
-      </div>
-      <div class="form-group lista-busca incubados-busca">
-        <label for="busca-incubado" class="apenas-leitor-tela">Buscar por e-mail</label>
-        <input
-          id="busca-incubado"
-          type="search"
-          [formControl]="busca"
-          placeholder="Buscar por e-mail"
-        />
       </div>
     </div>
 
@@ -56,24 +56,45 @@
         @for (linha of linhasPaginadas(); track linha.email) {
           <li class="lista-item">
             <span class="lista-identidade">
-              <span class="lista-titulo">{{ linha.email }}</span>
+              <span class="lista-titulo">{{ linha.nome || linha.email }}</span>
               <span class="lista-secundaria">
-                <app-icone nome="documento" />
-                Plano: <span [class]="linha.classePlano">{{ linha.rotuloPlano }}</span>
+                @if (linha.nome) {
+                  <app-icone nome="usuario" />{{ linha.email }}
+                }
+                @if (linha.negocio) {
+                  <span class="incubados-negocio">
+                    <app-icone nome="documento" />{{ linha.negocio }}
+                  </span>
+                }
               </span>
             </span>
-            <span class="lista-meta">
-              <span [class]="linha.classeSituacao">{{ linha.rotuloSituacao }}</span>
+            <span class="lista-meta lista-meta-linha">
+              <span [class]="linha.classePlano" title="Situação do plano">{{
+                linha.rotuloPlano
+              }}</span>
+              <span [class]="linha.classeSituacao" title="Situação no programa">{{
+                linha.rotuloSituacao
+              }}</span>
             </span>
-            <button
-              type="button"
-              class="btn btn--secundario horarios-btn-p"
-              [attr.aria-label]="'Alterar a situação de ' + linha.email"
-              (click)="abrirModal(linha)"
-            >
-              <app-icone nome="lapis" />
-              Alterar situação
-            </button>
+            <span class="plano-acoes">
+              <a
+                [routerLink]="linha.rotaPlano"
+                class="btn btn--azul horarios-btn-p"
+                [attr.aria-label]="'Ver o plano de ' + linha.email"
+              >
+                <app-icone nome="documento" />
+                Ver plano
+              </a>
+              <button
+                type="button"
+                class="btn btn--secundario horarios-btn-p"
+                [attr.aria-label]="'Alterar a situação de ' + linha.email"
+                (click)="abrirModal(linha)"
+              >
+                <app-icone nome="lapis" />
+                Alterar situação
+              </button>
+            </span>
           </li>
         }
       </ul>

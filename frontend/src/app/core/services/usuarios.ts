@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { API_ROUTES } from '../constants/api-routes';
 import { Api } from '../http/api';
 import { Role, UserRead } from '../models/auth';
+import { SituacaoIncubacao } from '../models/incubado';
 import { papelDaConta } from './auth';
 
 /**
@@ -11,6 +12,8 @@ import { papelDaConta } from './auth';
  */
 export interface UsuarioAdmin extends UserRead {
   role?: Role;
+  /** Situação no programa (`UsuarioAdminRead`); nula enquanto o backend não a define. */
+  situacao_incubacao?: SituacaoIncubacao | null;
 }
 
 /**

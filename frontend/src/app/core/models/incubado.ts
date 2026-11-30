@@ -24,3 +24,13 @@ export const ROTULO_SITUACAO: Record<SituacaoIncubacao, string> = {
   concluido: 'Concluído',
   desistente: 'Desistente',
 };
+
+/**
+ * Cor do selo: ativo é verde (está no programa), concluído é neutro (saiu bem),
+ * desistente fica no vermelho padrão do selo.
+ */
+export const CLASSE_SITUACAO: Record<SituacaoIncubacao, string> = {
+  ativo: 'selo selo--ok',
+  concluido: 'selo selo--neutro',
+  desistente: 'selo',
+};

@@ -22,6 +22,8 @@ export const APP_ROUTES = {
   usuarios: '/usuarios',
   /** Painel do colaborador: os incubados e a situação de cada um no programa. */
   incubados: '/incubados',
+  /** O plano de um incubado, em leitura, para o colaborador (sem escapar: ver `planoDe`). */
+  planoDoIncubado: (email: string): string => `/incubados/${email}`,
   /** Histórico de acessos e relatórios em PDF, só para a coordenação. */
   auditoria: '/auditoria',
   /** Acompanhamento dos incubados aprovados (por ora, o painel do sistema antigo). */

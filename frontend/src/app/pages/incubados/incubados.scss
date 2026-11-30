@@ -2,9 +2,11 @@
   margin-bottom: 23px;
 }
 
-.incubados-busca {
-  flex: 1;
-  margin: 0;
+.incubados-negocio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
 }
 
 .incubados-opcoes {
