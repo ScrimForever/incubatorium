@@ -99,6 +99,17 @@ describe('nomeDaSala', () => {
     expect(await nomeDaSala(horario(7, null))).toBe(await nomeDaSala(horario(7)));
   });
 
+  it('com meet_link, usa a sala do backend — a mesma do e-mail', async () => {
+    const comLink = { ...horario(7), meet_link: 'https://meet.jit.si/tec-campos-abc123' };
+    expect(await nomeDaSala(comLink)).toBe('tec-campos-abc123');
+  });
+
+  it('meet_link inválido ou vazio cai no nome local', async () => {
+    const local = await nomeDaSala(horario(7));
+    expect(await nomeDaSala({ ...horario(7), meet_link: 'nao é url' })).toBe(local);
+    expect(await nomeDaSala({ ...horario(7), meet_link: '' })).toBe(local);
+  });
+
   it('não expõe o id nem os e-mails', async () => {
     const sala = await nomeDaSala(horario(7));
     expect(sala).toMatch(/^TecCampos-[0-9a-f]{24}$/);

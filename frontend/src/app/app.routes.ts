@@ -6,6 +6,7 @@ import { authGuard } from './core/guards/auth-guard';
 import { guestGuard } from './core/guards/guest-guard';
 import { adminGuard } from './core/guards/admin-guard';
 import { avaliadorGuard } from './core/guards/avaliador-guard';
+import { colaboradorGuard } from './core/guards/colaborador-guard';
 import { consultorGuard } from './core/guards/consultor-guard';
 import { incubadoGuard } from './core/guards/incubado-guard';
 import {
@@ -131,11 +132,40 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/usuarios/usuarios').then((m) => m.Usuarios),
   },
   {
-    // Dentro do painel: só o incubado com o plano aprovado chega aqui.
+    path: 'incubados',
+    title: 'TecCampos - Incubados',
+    canActivate: [authGuard, colaboradorGuard],
+    loadComponent: () => import('./pages/incubados/incubados').then((m) => m.Incubados),
+  },
+  {
+    // O mesmo questionário em modo avaliação: para o colaborador é só leitura
+    // (sem nota, sem ajuste, sem decisão), e o Voltar leva de volta a Incubados.
+    path: 'incubados/:email',
+    title: 'TecCampos - Plano do incubado',
+    data: { modo: 'avaliacao' },
+    canActivate: [authGuard, colaboradorGuard],
+    loadComponent: () => import('./pages/questionario/questionario').then((m) => m.Questionario),
+  },
+  {
+    path: 'auditoria',
+    title: 'TecCampos - Auditoria',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () => import('./pages/auditoria/auditoria').then((m) => m.Auditoria),
+  },
+  {
+    path: 'monitoramento',
+    title: 'TecCampos - Monitoramento',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () => import('./pages/monitoramento/monitoramento').then((m) => m.Monitoramento),
+  },
+  {
+    // Dentro do painel: só o incubado com o plano aprovado chega aqui. É o
+    // próprio questionário, travado, com as notas — não um documento à parte.
     path: 'meu-plano',
     title: 'TecCampos - Meu plano',
+    data: { modo: 'leitura' },
     canActivate: [authGuard, planoAprovadoGuard],
-    loadComponent: () => import('./pages/meu-plano/meu-plano').then((m) => m.MeuPlano),
+    loadComponent: () => import('./pages/questionario/questionario').then((m) => m.Questionario),
   },
   {
     // Também vive no painel, logo segue a mesma regra do dashboard.

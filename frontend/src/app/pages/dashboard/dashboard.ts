@@ -20,7 +20,7 @@ import { Painel, menuPara } from '../../shared/components/painel/painel';
 const SUBTITULO: Record<Role, string> = {
   admin: 'Administração da plataforma TecCampos.',
   avaliador: 'Acompanhe os planos de negócio sob sua avaliação.',
-  colaborador: 'Os módulos do colaborador ainda estão em construção.',
+  colaborador: 'Acompanhe os incubados e a situação de cada um no programa.',
   incubado: 'Acompanhe o andamento do seu plano de negócios.',
 };
 

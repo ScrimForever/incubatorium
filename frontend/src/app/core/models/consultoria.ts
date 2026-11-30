@@ -13,6 +13,8 @@ export interface Horario {
   fim: string;
   incubado_email: string | null;
   reservado_em: string | null;
+  /** Sala do Jitsi gerada pelo backend na reserva (e mandada no e-mail); nula se livre. */
+  meet_link?: string | null;
 }
 
 /** Um bloco contínuo de atendimento num dia (ex.: 09:00 às 11:00, de 45 em 45). */

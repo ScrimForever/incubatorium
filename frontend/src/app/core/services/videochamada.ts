@@ -50,8 +50,8 @@ export interface Participante {
 }
 
 /**
- * Videochamada da consultoria, embutida pela IFrame API do Jitsi. A sala sai do
- * horário: os dois lados chegam na mesma sem o backend guardar link.
+ * Videochamada da consultoria, embutida pela IFrame API do Jitsi. A sala é a do
+ * `meet_link` do horário, a mesma do e-mail.
  */
 @Injectable({ providedIn: 'root' })
 export class VideochamadaService {
@@ -93,11 +93,34 @@ export class VideochamadaService {
 }
 
 /**
- * Nome da sala: hash do horário e do consultor. No servidor público a sala é
+ * Nome da sala. Com reserva, a do backend (`meet_link`): é o link que o e-mail
+ * de confirmação manda, e os dois lados precisam cair na mesma. Sem ela (horário
+ * antigo, ou resposta sem o campo), o hash local de sempre.
+ */
+export async function nomeDaSala(horario: Horario): Promise<string> {
+  const doBackend = salaDoLink(horario.meet_link);
+  return doBackend ?? salaLocal(horario);
+}
+
+/** O último segmento do caminho do link (`https://meet.jit.si/<sala>`). */
+function salaDoLink(link?: string | null): string | null {
+  if (!link) {
+    return null;
+  }
+  try {
+    const sala = decodeURIComponent(new URL(link).pathname.split('/').filter(Boolean).pop() ?? '');
+    return sala || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sala local: hash do horário e do consultor. No servidor público a sala é
  * aberta a quem souber o nome; com o hash, o id sozinho não basta para adivinhar.
  * O incubado fica de fora: logo depois de reservar, o horário dele ainda vem livre.
  */
-export async function nomeDaSala(horario: Horario): Promise<string> {
+async function salaLocal(horario: Horario): Promise<string> {
   const base = `teccampos:${horario.id}:${horario.consultor_email}`;
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base));
   const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
