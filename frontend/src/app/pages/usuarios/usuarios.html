@@ -37,6 +37,15 @@
 
     @if (!semEndpoint()) {
       <div class="lista-barra">
+        <div class="form-group lista-busca">
+          <label for="busca-usuario" class="apenas-leitor-tela">Buscar por nome ou e-mail</label>
+          <input
+            id="busca-usuario"
+            type="search"
+            [formControl]="busca"
+            placeholder="Buscar por nome ou e-mail"
+          />
+        </div>
         <div class="filtros" role="group" aria-label="Filtrar por papel">
           @for (opcao of filtros; track opcao) {
             <button
@@ -49,15 +58,6 @@
               {{ rotuloFiltro[opcao] }}
             </button>
           }
-        </div>
-        <div class="form-group lista-busca" style="flex: 1; margin: 0">
-          <label for="busca-usuario" class="apenas-leitor-tela">Buscar por nome ou e-mail</label>
-          <input
-            id="busca-usuario"
-            type="search"
-            [formControl]="busca"
-            placeholder="Buscar por nome ou e-mail"
-          />
         </div>
       </div>
 
@@ -79,7 +79,7 @@
                   }
                 </span>
               </span>
-              <span class="lista-meta">
+              <span class="lista-meta lista-meta-linha">
                 <span
                   class="selo"
                   [class.selo--admin]="papel(usuario) === 'admin'"
@@ -89,6 +89,9 @@
                 >
                   {{ rotuloPapel[papel(usuario)] }}
                 </span>
+                @if (usuario.situacao_incubacao; as situacao) {
+                  <span [class]="classeSituacao[situacao]">{{ rotuloSituacao[situacao] }}</span>
+                }
               </span>
               <span class="plano-acoes">
                 <button
@@ -341,9 +344,10 @@
           }
         }
 
-        <!-- Excluir (só no modo edição, zona de risco) -->
+        <!-- Excluir (só no modo edição, zona de risco). Só o superuser vê:
+             DELETE /users/{id} recusa admin sem is_superuser com 403. -->
         @if (editandoUsuario(); as alvoEditar) {
-          @if (!ehVoce(alvoEditar)) {
+          @if (podeExcluir() && !ehVoce(alvoEditar)) {
             <div class="usuarios-risco">
               <button
                 type="button"

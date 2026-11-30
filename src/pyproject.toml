@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "asyncpg>=0.31.0",
-    "fastapi[standard]>=0.162.7",
+    "fastapi[standard]>=0.165.0",
     "fastapi-users[sqlalchemy]>=15.0.5",
     "pydantic>=2.13.5",
     "pydantic-settings>=2.16.3",
@@ -18,7 +18,7 @@ dependencies = [
     "alembic>=1.19.2",
     "aiofiles>=25.1.0",
     "fpdf2>=2.9.0",
-    "sentry-sdk[asyncpg,fastapi,loguru,sqlalchemy]>=2.74.0",
+    "sentry-sdk[asyncpg,fastapi,loguru,sqlalchemy]>=2.75.0",
 ]
 
 [dependency-groups]
@@ -27,12 +27,12 @@ test = [
     "pytest-cov>=7.1.0",
     "pytest-mock>=3.17.0",
     "aiosqlite>=0.22.1",
-    "pypdf>=7.0.1",
+    "pypdf>=7.1.1",
 ]
 dev = [
     {include-group = "test"},
     "pre-commit>=4.6.2",
-    "ruff>=0.16.5",
+    "ruff>=0.17.6",
     "locust>=2.46.5",
 ]
 

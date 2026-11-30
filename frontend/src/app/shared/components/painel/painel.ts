@@ -53,6 +53,12 @@ export function menuPara(role: Role): readonly ItemMenu[] {
     rota: APP_ROUTES.usuarios,
     pendencia: '',
   };
+  const monitoramento: ItemMenu = {
+    rotulo: 'Monitoramento',
+    icone: 'painel',
+    rota: APP_ROUTES.monitoramento,
+    pendencia: '',
+  };
   const minhaConta: ItemMenu = {
     rotulo: 'Minha conta',
     icone: 'usuario',
@@ -85,13 +91,18 @@ export function menuPara(role: Role): readonly ItemMenu[] {
     admin: [
       usuarios,
       planosDeNegocio,
+      monitoramento,
+      { rotulo: 'Auditoria', icone: 'lista', rota: APP_ROUTES.auditoria, pendencia: '' },
       bloqueado('Agenda', 'agenda', SEM_AGENDA),
       bloqueado('Práticas chaves', 'praticas', 'domínio ainda não existe no backend'),
     ],
     // Nunca usado: o `if` acima trata o avaliador antes. O `Record<Role, …>`
     // exige a chave, e deixá-la igual à lista curta evita divergência.
     avaliador: [planosDeNegocio, consultorias, meusHorarios, minhaConta],
-    colaborador: [bloqueado('Agenda', 'agenda', SEM_AGENDA)],
+    colaborador: [
+      { rotulo: 'Incubados', icone: 'equipe', rota: APP_ROUTES.incubados, pendencia: '' },
+      bloqueado('Agenda', 'agenda', SEM_AGENDA),
+    ],
     incubado: [
       meuPlano,
       bloqueado('Equipe', 'equipe', 'aguarda os endpoints de membros'),

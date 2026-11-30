@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { SessionUser } from '../../../core/models/auth';
-import { Painel } from './painel';
+import { Painel, menuPara } from './painel';
 
 const INCUBADO: SessionUser = {
   id: 'abc',
@@ -84,6 +84,17 @@ describe('Painel', () => {
 
     expect(rotulos).toContain('Práticas chaves');
     expect(rotulos).not.toContain('Meu plano');
+  });
+
+  it('só o admin tem Monitoramento no menu, e navegável', () => {
+    montar({ ...INCUBADO, role: 'admin' });
+    const item = itens().find((i) => i.textContent?.trim() === 'Monitoramento');
+    expect(item?.tagName).toBe('A');
+    expect(item?.getAttribute('href')).toBe('/monitoramento');
+
+    for (const role of ['incubado', 'avaliador', 'colaborador'] as const) {
+      expect(menuPara(role).map((i) => i.rotulo)).not.toContain('Monitoramento');
+    }
   });
 
   it('sair, depois de confirmar, encerra a sessão na API e volta ao login', () => {

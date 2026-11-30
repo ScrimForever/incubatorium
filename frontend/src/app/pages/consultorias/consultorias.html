@@ -6,21 +6,26 @@
       aceite.
     </p>
 
+    <!-- Cancelar tira a consultoria da lista e o detalhe fecha junto: o aviso fica aqui. -->
+    @if (mensagemSucesso() && !aberta()) {
+      <div class="success-message" role="status">
+        <app-icone nome="sucesso" />{{ mensagemSucesso() }}
+      </div>
+    }
     @if (mensagemErro()) {
       <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>
     }
 
-    <div class="form-group lista-busca">
-      <label for="busca">Buscar</label>
-      <input
-        id="busca"
-        type="search"
-        placeholder="Negócio, proponente ou e-mail"
-        [formControl]="busca"
-      />
-    </div>
-
     <div class="lista-barra">
+      <div class="form-group lista-busca">
+        <label for="busca" class="apenas-leitor-tela">Buscar</label>
+        <input
+          id="busca"
+          type="search"
+          placeholder="Buscar por negócio, proponente ou e-mail"
+          [formControl]="busca"
+        />
+      </div>
       <div class="filtros" role="group" aria-label="Situação">
         <button type="button" class="filtro filtro--ativo" aria-pressed="true">
           Próximas ({{ total() }})
@@ -130,7 +135,13 @@
           <dd>{{ c.faixa }}, de {{ c.marcada.janela.duracao_minutos }} min</dd>
         </dl>
 
-        @if (remarcando()) {
+        @if (cancelando()) {
+          <div class="error-message" role="alert">
+            <app-icone nome="alerta" />
+            O horário sai da sua agenda e {{ c.email }} recebe o aviso por e-mail. Não dá para
+            desfazer.
+          </div>
+        } @else if (remarcando()) {
           <div class="consultorias-remarcar" [formGroup]="formHorario">
             <p>
               O novo horário tem de caber na faixa, num espaço vago. O incubado é avisado por
@@ -169,11 +180,10 @@
             </a>
             <button
               type="button"
-              class="btn btn--secundario"
-              disabled
-              title="Em breve: cancelar um horário avulso responde erro no servidor"
+              class="btn btn--secundario consultorias-cancelar"
+              (click)="cancelando.set(true)"
             >
-              <app-icone nome="cadeado" /> Cancelar consultoria
+              Cancelar consultoria
             </button>
           </div>
 
@@ -188,7 +198,19 @@
       </div>
 
       <footer class="modal-footer">
-        @if (remarcando()) {
+        @if (cancelando()) {
+          <button type="button" class="btn btn--secundario" (click)="cancelando.set(false)">
+            Voltar
+          </button>
+          <button
+            type="button"
+            class="btn btn--azul"
+            [disabled]="salvando()"
+            (click)="cancelarConsultoria()"
+          >
+            {{ salvando() ? 'Cancelando...' : 'Cancelar consultoria' }}
+          </button>
+        } @else if (remarcando()) {
           <button type="button" class="btn btn--secundario" (click)="remarcando.set(false)">
             Voltar
           </button>

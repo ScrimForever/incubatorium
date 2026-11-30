@@ -729,6 +729,17 @@ code {
   margin: 0;
 }
 
+/* Busca e filtros na mesma linha: o campo à esquerda, as pílulas à direita. */
+.lista-barra .lista-busca {
+  flex: 1 1 280px;
+  max-width: 440px;
+  margin: 0;
+}
+
+.lista-barra .lista-busca + .filtros {
+  margin-left: auto;
+}
+
 /* Os dois ícones de visão (lista e calendário), à direita da barra dos filtros —
    Meus horários e Consultorias do incubado. */
 .horarios-visoes {
@@ -898,6 +909,12 @@ code {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+}
+
+/* Selos lado a lado (papel e situação, plano e programa): Usuários e Incubados. */
+.lista-meta.lista-meta-linha {
+  flex-direction: row;
+  align-items: center;
 }
 
 .lista-detalhe {
@@ -1696,6 +1713,11 @@ quill-view .ql-editor {
 .estado-cartao h1 {
   margin-bottom: 16px;
   font-size: 22px;
+}
+
+/* Ação da caixa de estado: centralizada, no tamanho do texto, não da caixa. */
+.estado-acoes {
+  margin-top: 24px;
 }
 
 .estado-texto {
