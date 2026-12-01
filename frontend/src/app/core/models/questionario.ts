@@ -118,6 +118,8 @@ interface EtapaBase {
 
 interface Etapa1 extends EtapaBase {
   nome_proponente: string;
+  /** Copiado da conta ao salvar a etapa; plano anterior a 30/11/2026 não tem. */
+  telefone?: string;
   nome_negocio: string;
   setor_atuacao: string;
   cnpj: string;
@@ -258,6 +260,7 @@ export function documentoVazio(): JsonQuestionario {
   return {
     '1': {
       nome_proponente: '',
+      telefone: '',
       nome_negocio: '',
       setor_atuacao: '',
       cnpj: '',

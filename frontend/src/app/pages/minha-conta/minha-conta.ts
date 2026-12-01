@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -14,6 +15,7 @@ import { APP_ROUTES, MIN_PASSWORD_LENGTH } from '../../core/constants/app-consta
 import { ApiError, SessionUser } from '../../core/models/auth';
 import { Auth } from '../../core/services/auth';
 import { Icone } from '../../shared/components/icone/icone';
+import { mascararValorSalvo } from '../../shared/directives/mascara';
 import { Painel } from '../../shared/components/painel/painel';
 import { ToggleSenha } from '../../shared/components/toggle-senha/toggle-senha';
 import { matchPasswordsValidator } from '../../shared/validators/match-passwords';
@@ -38,6 +40,18 @@ export class MinhaConta implements OnInit {
 
   protected readonly user = signal<SessionUser | null>(null);
   protected readonly minPassword = MIN_PASSWORD_LENGTH;
+
+  /**
+   * Nome e telefone do cadastro, só para leitura: o `PATCH /users/me` não os
+   * aceita, então quem corrige é a coordenação, pela tela de Usuários.
+   */
+  protected readonly dadosPessoais = computed(() => {
+    const user = this.user();
+    return {
+      nome: [user?.nome, user?.sobrenome].filter((parte) => parte?.trim()).join(' '),
+      telefone: mascararValorSalvo('telefone', user?.telefone ?? ''),
+    };
+  });
 
   /**
    * A validação só aparece depois de tentar enviar: cobrar no `touched` acusaria

@@ -1,9 +1,42 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Minha conta">
     <h1>Minha conta</h1>
-    <p class="painel-subtitulo">Altere seu e-mail de acesso ou defina uma senha nova.</p>
+    <p class="painel-subtitulo">
+      Confira seus dados, altere seu e-mail de acesso ou defina uma senha nova.
+    </p>
 
     <div class="conta-cartoes">
+      <section class="cartao">
+        <h2>Dados pessoais</h2>
+
+        <!-- Só leitura: a API não deixa a própria pessoa trocar nome nem telefone. -->
+        <div class="form-group">
+          <label for="conta-nome-completo">Nome completo</label>
+          <input
+            id="conta-nome-completo"
+            type="text"
+            [value]="dadosPessoais().nome"
+            placeholder="Não informado"
+            disabled
+          />
+        </div>
+        <div class="form-group">
+          <label for="conta-telefone">Telefone</label>
+          <input
+            id="conta-telefone"
+            type="text"
+            [value]="dadosPessoais().telefone"
+            placeholder="Não informado"
+            disabled
+          />
+        </div>
+
+        <p class="conta-nota">
+          <app-icone nome="ajuda" />
+          <span>Para corrigir nome ou telefone, fale com a coordenação.</span>
+        </p>
+      </section>
+
       <section class="cartao">
         <h2>E-mail de acesso</h2>
 

@@ -119,8 +119,7 @@ test.describe('Usuários', () => {
       await page.goto('/usuarios');
       await page.getByRole('button', { name: 'Novo usuário' }).click();
       const modal = page.getByRole('dialog');
-      await modal.getByLabel('Nome', { exact: true }).fill('Papel');
-      await modal.getByLabel('Sobrenome').fill(papel);
+      await modal.getByLabel('Nome completo').fill(`Papel ${papel}`);
       await modal.getByPlaceholder('(##) #####-####').fill('22999990000');
       await modal.getByLabel('E-mail').fill(email);
       await modal.getByLabel('Senha', { exact: true }).fill(SENHA);
