@@ -16,6 +16,11 @@
   margin-bottom: 12px;
 }
 
+/* O acesso só informa: não abre nada ao clicar. */
+.lista-item {
+  cursor: default;
+}
+
 /* O período fica numa linha só, abaixo da busca: rótulo, duas datas e as ações. */
 .auditoria-periodo {
   display: flex;
