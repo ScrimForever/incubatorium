@@ -62,8 +62,7 @@ const putPlano = (page: Page) =>
 async function novoUsuario(page: Page, email: string, nome: string, papel: string): Promise<void> {
   await page.getByRole('button', { name: 'Novo usuário' }).click();
   const modal = page.getByRole('dialog');
-  await modal.getByLabel('Nome', { exact: true }).fill(nome);
-  await modal.getByLabel('Sobrenome').fill('Jornada');
+  await modal.getByLabel('Nome completo').fill(`${nome} Jornada`);
   await modal.getByPlaceholder('(##) #####-####').fill('22999990000');
   await modal.getByLabel('E-mail').fill(email);
   await modal.getByLabel('Senha', { exact: true }).fill(SENHA);
@@ -130,9 +129,10 @@ test('2. incubado A entra e não responde nada (iniciado)', async ({ page, reque
 test('3. incubado B salva só a etapa 1 em rascunho', async ({ page, request }) => {
   B = (await criarConta(request, 'incubado')).email;
   await entrarComo(page, B, SENHA);
-  await page.getByPlaceholder('Insira o nome do proponente').fill('Bruno');
+  await expect(page.getByLabel('Nome completo')).toBeDisabled();
   await page.getByPlaceholder('Insira o nome do negócio').fill(`Rascunho B ${marca}`);
-  await page.getByPlaceholder('Insira o setor de atuação').fill('Agro');
+  // Setor fora das sugestões: o campo aceita o texto digitado.
+  await page.locator('#setor_atuacao').fill('Agro');
   const salvou = page.waitForResponse(
     (r) => r.url().endsWith('/api/questionario') && r.request().method() === 'PUT',
   );
@@ -145,9 +145,10 @@ test('3. incubado B salva só a etapa 1 em rascunho', async ({ page, request }) 
 
 test('4. incubado C preenche as nove etapas com anexos e envia', async ({ page, request }) => {
   await entrarComo(page, C, SENHA);
-  await page.getByPlaceholder('Insira o nome do proponente').fill('Carla Jornada');
+  await expect(page.getByLabel('Nome completo')).toBeDisabled();
   await page.getByPlaceholder('Insira o nome do negócio').fill(NEGOCIO);
-  await page.getByPlaceholder('Insira o setor de atuação').fill('Tecnologia');
+  await page.locator('#setor_atuacao').fill('tecno');
+  await page.getByRole('option', { name: 'Tecnologia da informação' }).click();
   await print(page, 'incubadoC-etapa1');
   await proximo(page, 'Canvas');
   await editores(page, 'Canvas');

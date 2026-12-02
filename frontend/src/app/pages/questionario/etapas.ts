@@ -37,7 +37,7 @@ export interface Etapa {
 export const ETAPAS: readonly Etapa[] = [
   {
     numero: 1,
-    titulo: 'Setor de atuação',
+    titulo: 'Dados do negócio',
     campos: [],
   },
   {
@@ -232,7 +232,68 @@ export const ETAPAS: readonly Etapa[] = [
   },
 ];
 
-/** Os quatro campos curtos da etapa 1, que são inputs de uma linha. */
+/**
+ * Os setores sugeridos na etapa 1. São sugestões, não uma lista fechada: o plano
+ * grava o texto do campo, e setor digitado fora daqui vale igual.
+ */
+export const SETORES: readonly string[] = [
+  'Agronegócio',
+  'Alimentos e bebidas',
+  'Comércio e varejo',
+  'Construção civil',
+  'Economia criativa',
+  'Educação',
+  'Energia',
+  'Indústria',
+  'Logística e transporte',
+  'Meio ambiente e sustentabilidade',
+  'Petróleo e gás',
+  'Saúde e bem-estar',
+  'Serviços',
+  'Tecnologia da informação',
+  'Turismo e eventos',
+];
+
+/**
+ * Formações sugeridas no cadastro de membro da equipe (etapa 4). Também são só
+ * sugestões: o membro grava o texto do campo.
+ */
+export const FORMACOES: readonly string[] = [
+  'Administração',
+  'Agronomia',
+  'Arquitetura e Urbanismo',
+  'Ciência da Computação',
+  'Ciências Biológicas',
+  'Ciências Contábeis',
+  'Design',
+  'Direito',
+  'Economia',
+  'Enfermagem',
+  'Engenharia Civil',
+  'Engenharia de Computação',
+  'Engenharia de Petróleo',
+  'Engenharia de Produção',
+  'Engenharia Elétrica',
+  'Engenharia Mecânica',
+  'Engenharia Química',
+  'Farmácia',
+  'Gastronomia',
+  'Marketing',
+  'Medicina Veterinária',
+  'Nutrição',
+  'Pedagogia',
+  'Psicologia',
+  'Publicidade e Propaganda',
+  'Sistemas de Informação',
+  'Ensino técnico',
+  'Ensino médio',
+];
+
+/**
+ * Os campos curtos da etapa 1, que são inputs de uma linha. `daConta` marca os
+ * que vêm do cadastro: o dono com nome na conta os vê travados, não digita.
+ * `opcoes` liga as sugestões sob o campo, que continua aceitando texto livre.
+ */
 export const CAMPOS_ETAPA_1 = [
   {
     nome: 'nome_proponente',
@@ -241,6 +302,19 @@ export const CAMPOS_ETAPA_1 = [
     obrigatorio: true,
     erro: 'Informe o nome do proponente.',
     mascara: null,
+    daConta: true,
+    opcoes: null,
+  },
+  // Cópia do telefone da conta, para quem avalia ler no plano. Plano antigo não tem.
+  {
+    nome: 'telefone',
+    rotulo: 'Telefone',
+    placeholder: '(00) 00000-0000',
+    obrigatorio: false,
+    erro: '',
+    mascara: 'telefone',
+    daConta: true,
+    opcoes: null,
   },
   {
     nome: 'nome_negocio',
@@ -249,14 +323,18 @@ export const CAMPOS_ETAPA_1 = [
     obrigatorio: true,
     erro: 'Informe o nome do negócio.',
     mascara: null,
+    daConta: false,
+    opcoes: null,
   },
   {
     nome: 'setor_atuacao',
     rotulo: 'Setor de atuação',
-    placeholder: 'Insira o setor de atuação',
+    placeholder: 'Escolha ou digite o setor',
     obrigatorio: true,
     erro: 'Informe o setor de atuação.',
     mascara: null,
+    daConta: false,
+    opcoes: SETORES,
   },
   // O CNPJ é opcional: há negócio sem CNPJ ainda.
   {
@@ -266,6 +344,8 @@ export const CAMPOS_ETAPA_1 = [
     obrigatorio: false,
     erro: 'CNPJ inválido: confira os 14 dígitos.',
     mascara: 'cnpj',
+    daConta: false,
+    opcoes: null,
   },
 ] as const;
 

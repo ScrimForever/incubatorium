@@ -1,0 +1,34 @@
+<input
+  [id]="inputId()"
+  type="text"
+  role="combobox"
+  autocomplete="off"
+  aria-autocomplete="list"
+  [attr.aria-expanded]="listaVisivel()"
+  [attr.aria-controls]="idLista()"
+  [attr.aria-activedescendant]="idAtiva()"
+  [attr.aria-required]="obrigatorio()"
+  [value]="valor()"
+  [placeholder]="placeholder()"
+  [disabled]="desabilitado()"
+  (input)="aoDigitar($event)"
+  (focus)="abrir()"
+  (click)="abrir()"
+  (blur)="aoSair()"
+  (keydown)="aoTeclar($event)"
+/>
+@if (listaVisivel()) {
+  <ul class="sugestoes" role="listbox" [id]="idLista()">
+    @for (opcao of filtradas(); track opcao; let i = $index) {
+      <li
+        role="option"
+        [id]="idLista() + '-' + i"
+        [class.sugestao--ativa]="i === ativa()"
+        [attr.aria-selected]="opcao === valor()"
+        (mousedown)="escolher(opcao, $event)"
+      >
+        {{ opcao }}
+      </li>
+    }
+  </ul>
+}

@@ -169,9 +169,10 @@ test.describe('incubado com conta nova', () => {
 
   test('salva o rascunho da etapa 1 no servidor', async ({ page }) => {
     await entrarComo(page, conta.email, SENHA);
-    await page.getByPlaceholder('Insira o nome do proponente').fill('Teste UI');
+    await expect(page.getByLabel('Nome completo')).toBeDisabled();
     await page.getByPlaceholder('Insira o nome do negócio').fill('Negocio E2E');
-    await page.getByPlaceholder('Insira o setor de atuação').fill('Tecnologia');
+    await page.locator('#setor_atuacao').fill('tecno');
+    await page.getByRole('option', { name: 'Tecnologia da informação' }).click();
     const salvou = page.waitForResponse(
       (r) => r.url().endsWith('/api/questionario') && r.request().method() === 'PUT',
     );

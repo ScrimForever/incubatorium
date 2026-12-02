@@ -60,6 +60,7 @@ import {
   etapasComAjuste,
   progresso,
 } from '../../core/services/questionario';
+import { CampoSugestoes } from '../../shared/components/campo-sugestoes/campo-sugestoes';
 import { Icone } from '../../shared/components/icone/icone';
 import { TopoSessao } from '../../shared/components/topo-sessao/topo-sessao';
 import { ImprimirPlano } from '../../shared/components/imprimir-plano/imprimir-plano';
@@ -74,7 +75,15 @@ import {
 } from '../../shared/editor/editor-config';
 import { formatarQuando } from '../../shared/data-hora';
 import { textoParaHtml } from '../../shared/editor/texto-para-html';
-import { CAMPOS_ETAPA_1, CampoTexto, ETAPAS, Etapa, ROTULO_CURTO, etapaPorNumero } from './etapas';
+import {
+  CAMPOS_ETAPA_1,
+  CampoTexto,
+  ETAPAS,
+  Etapa,
+  FORMACOES,
+  ROTULO_CURTO,
+  etapaPorNumero,
+} from './etapas';
 import { ToastService } from '../../core/services/toast';
 
 /** O que a modal de confirmação vai remover, já com o texto da pergunta. */
@@ -118,6 +127,7 @@ interface Passo {
     ImprimirPlano,
     DesignarAvaliadoresModal,
     Mascara,
+    CampoSugestoes,
     Painel,
     NgTemplateOutlet,
   ],
@@ -326,9 +336,14 @@ export class Questionario implements OnInit {
   protected readonly statusPlano = signal<StatusQuestionario | null>(null);
   /** Nome da conta dona do plano, para o topo da coordenação. */
   protected readonly nomeDono = signal('');
+  /**
+   * Telefone da conta dona do plano, que só a coordenação consegue ler. Com ele,
+   * a etapa 1 mostra o número atual da conta em vez da cópia gravada no plano.
+   */
+  private readonly telefoneDono = signal('');
 
   /**
-   * Só a coordenação vê o nome no topo. Não há `GET` de um usuário só (a rota
+   * Só a coordenação vê o nome no topo e o telefone da conta. Não há `GET` de um usuário só (a rota
    * por e-mail responde `405`), então sai da listagem; falhou, fica só o e-mail.
    */
   private carregarDono(): void {
@@ -342,6 +357,12 @@ export class Questionario implements OnInit {
         next: (contas) => {
           const dono = contas.find((c) => c.email === this.email());
           this.nomeDono.set([dono?.nome, dono?.sobrenome].filter(Boolean).join(' '));
+          const telefone = mascararValorSalvo('telefone', dono?.telefone ?? '');
+          this.telefoneDono.set(telefone);
+          // A etapa 1 pode já estar montada com a cópia do plano: troca pelo da conta.
+          if (telefone) {
+            this.form().get('telefone')?.setValue(telefone);
+          }
         },
         error: () => this.nomeDono.set(''),
       });
@@ -702,6 +723,25 @@ export class Questionario implements OnInit {
     this.etapa().campos.some((campo) => !campo.rotulo && campo.obrigatorio),
   );
   protected readonly camposEtapa1 = CAMPOS_ETAPA_1;
+  protected readonly formacoes = FORMACOES;
+
+  /**
+   * Nome completo e telefone do cadastro, que a etapa 1 mostra travados para o
+   * dono do plano. `null` para quem abre o plano alheio (a sessão é de outra
+   * pessoa) e para conta antiga sem nome — essa segue digitando o proponente.
+   */
+  protected readonly dadosDaConta = computed(() => {
+    const user = this.user();
+    const nome = user?.nome?.trim();
+    if (this.modo() === 'avaliacao' || !nome) {
+      return null;
+    }
+    const sobrenome = user?.sobrenome?.trim() ?? '';
+    return {
+      telefone: mascararValorSalvo('telefone', user?.telefone ?? ''),
+      proponente: [nome, sobrenome].filter(Boolean).join(' '),
+    };
+  });
   /** Editor vazio vira `''` (o `required` segue valendo) e sem `&nbsp;` no lugar de espaço. */
   protected readonly valorDoEditor = valorDoEditor;
   protected readonly total = ETAPAS.length;
@@ -828,6 +868,12 @@ export class Questionario implements OnInit {
       .subscribe({
         next: (user) => {
           this.user.set(user);
+          // A conta pode chegar depois do plano: os campos travados entram agora.
+          const conta = this.dadosDaConta();
+          if (conta) {
+            this.form().get('nome_proponente')?.setValue(conta.proponente);
+            this.form().get('telefone')?.setValue(conta.telefone);
+          }
           this.carregarDono();
         },
         error: () => {
@@ -945,7 +991,15 @@ export class Questionario implements OnInit {
       obrigatorio ? [Validators.required] : [];
     if (this.numero() === 1) {
       for (const campo of CAMPOS_ETAPA_1) {
-        const salvo = String(aba[campo.nome] ?? '');
+        // Com dados no cadastro, proponente e telefone são a conta — não o que estava gravado.
+        const conta = this.dadosDaConta();
+        const daConta =
+          campo.nome === 'nome_proponente'
+            ? conta?.proponente
+            : campo.nome === 'telefone'
+              ? (conta?.telefone ?? (this.telefoneDono() || null))
+              : null;
+        const salvo = daConta ?? String(aba[campo.nome] ?? '');
         const valor = campo.mascara ? mascararValorSalvo(campo.mascara, salvo) : salvo;
         const extra = campo.mascara === 'cnpj' ? [cnpjValidator] : [];
         controles[campo.nome] = [valor, [...validadores(campo.obrigatorio), ...extra]];

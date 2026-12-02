@@ -1,0 +1,52 @@
+/* A lista flutua sob o campo: não ocupa espaço na página nem empurra o que vem depois. */
+:host {
+  display: block;
+  position: relative;
+}
+
+/* As classes de validação do Angular caem no host, não no input de dentro. */
+:host(.ng-invalid.ng-touched) input {
+  border-color: var(--erro-texto);
+}
+
+/* A setinha avisa que o campo tem opções, sem deixar de ser um campo de texto. */
+input {
+  padding-right: 40px;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d8a95' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+}
+
+.sugestoes {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(20, 60, 104, 0.12);
+}
+
+.sugestoes li {
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sugestoes li:hover,
+.sugestoes li.sugestao--ativa {
+  background: var(--azul-claro);
+}
+
+.sugestoes li[aria-selected='true'] {
+  color: var(--azul);
+  font-weight: 500;
+}

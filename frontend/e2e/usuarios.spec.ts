@@ -9,8 +9,7 @@ const criarConta = (page: Page) =>
 async function preencherNovo(page: Page, email: string): Promise<void> {
   await page.getByRole('button', { name: 'Novo usuário' }).click();
   const modal = page.getByRole('dialog');
-  await modal.getByLabel('Nome', { exact: true }).fill('Playwright');
-  await modal.getByLabel('Sobrenome').fill('E2E');
+  await modal.getByLabel('Nome completo').fill('Playwright E2E');
   await modal.getByPlaceholder('(##) #####-####').fill('22999990000');
   await modal.getByLabel('E-mail').fill(email);
   await modal.getByLabel('Senha', { exact: true }).fill('12345678');
@@ -167,7 +166,9 @@ test('telefone abre formatado na edição e não conta como mudança', async ({ 
   await abrirConta(page, email);
   const modal = page.getByRole('dialog', { name: 'Editar usuário' });
   await expect(modal.getByPlaceholder('(##) #####-####')).toHaveValue('(22) 99999-0000');
-  await modal.getByLabel('Sobrenome').fill('E2E Editado');
+  // Um campo só: mudou o sobrenome, e só ele vai no PATCH.
+  await expect(modal.getByLabel('Nome completo')).toHaveValue('Playwright E2E');
+  await modal.getByLabel('Nome completo').fill('Playwright E2E Editado');
   const salvou = page.waitForResponse(
     (r) => r.url().includes('/api/usuarios/') && r.request().method() === 'PATCH',
   );

@@ -9,12 +9,15 @@ import { Auth } from '../../core/services/auth';
 import { ActivationModal } from '../../shared/components/activation-modal/activation-modal';
 import { Icone } from '../../shared/components/icone/icone';
 import { ToggleSenha } from '../../shared/components/toggle-senha/toggle-senha';
+import { Mascara } from '../../shared/directives/mascara';
 import { matchPasswordsValidator } from '../../shared/validators/match-passwords';
+import { nomeCompletoValidator, separarNome } from '../../shared/validators/nome-completo';
+import { telefoneValidator } from '../../shared/validators/telefone';
 
 @Component({
   selector: 'app-registro',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ActivationModal, ToggleSenha, Icone],
+  imports: [ReactiveFormsModule, RouterLink, ActivationModal, ToggleSenha, Icone, Mascara],
   templateUrl: './registro.html',
 })
 export class Registro {
@@ -37,6 +40,8 @@ export class Registro {
 
   protected readonly form = this.fb.nonNullable.group(
     {
+      nomeCompleto: ['', [Validators.required, nomeCompletoValidator]],
+      telefone: ['', [Validators.required, telefoneValidator]],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(MIN_PASSWORD_LENGTH)]],
       confirm: ['', [Validators.required]],
@@ -52,9 +57,9 @@ export class Registro {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    const { email, password } = this.form.getRawValue();
+    const { nomeCompleto, telefone, email, password } = this.form.getRawValue();
     this.auth
-      .register(email, password)
+      .register({ email, password, ...separarNome(nomeCompleto), telefone })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
