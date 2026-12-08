@@ -169,7 +169,7 @@ describe('errorInterceptor', () => {
 
   it('no 401 encerra a sessão e manda para o login', () => {
     tokenStore.set('token-jwt');
-    const navegou = spyOn(router, 'navigate').and.resolveTo(true);
+    const navegou = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     const erro = capturar(401, {});
 

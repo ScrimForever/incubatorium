@@ -41,7 +41,7 @@ describe('colaboradorGuard', () => {
   }
 
   it('libera o colaborador', async () => {
-    expect(await executar({ ...base, is_colaborador: true })).toBeTrue();
+    expect(await executar({ ...base, is_colaborador: true })).toBe(true);
   });
 
   it('desvia o administrador para o painel dele', async () => {

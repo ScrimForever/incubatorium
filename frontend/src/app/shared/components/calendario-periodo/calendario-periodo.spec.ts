@@ -48,6 +48,6 @@ describe('CalendarioPeriodo', () => {
   it('desabilita os dias antes do mínimo', () => {
     fixture.componentRef.setInput('min', '2999-01-01');
     fixture.detectChanges();
-    expect(dias().every((d) => d.disabled)).toBeTrue();
+    expect(dias().every((d) => d.disabled)).toBe(true);
   });
 });

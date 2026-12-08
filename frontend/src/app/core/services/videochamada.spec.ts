@@ -1,3 +1,4 @@
+import type { Mocked } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 
 import { Horario } from '../models/consultoria';
@@ -20,13 +21,17 @@ const incubado: Participante = { nome: 'Ana', email: 'ana@x.com', papel: 'convid
 describe('VideochamadaService', () => {
   let criadas: { dominio: string; opcoes: JitsiOpcoes }[];
   let ouvintes: Record<string, (e?: unknown) => void>;
-  let api: jasmine.SpyObj<JitsiApi>;
+  let api: Mocked<JitsiApi>;
 
   beforeEach(() => {
     criadas = [];
     ouvintes = {};
-    api = jasmine.createSpyObj<JitsiApi>('JitsiApi', ['addListener', 'executeCommand', 'dispose']);
-    api.addListener.and.callFake(((evento: string, ouvinte: (e?: unknown) => void) => {
+    api = {
+      addListener: vi.fn(),
+      executeCommand: vi.fn(),
+      dispose: vi.fn(),
+    } as unknown as Mocked<JitsiApi>;
+    api.addListener.mockImplementation(((evento: string, ouvinte: (e?: unknown) => void) => {
       ouvintes[evento] = ouvinte;
     }) as JitsiApi['addListener']);
     const Duble = function (this: unknown, dominio: string, opcoes: JitsiOpcoes) {
@@ -58,7 +63,7 @@ describe('VideochamadaService', () => {
   });
 
   it('avisa quando a pessoa desliga', async () => {
-    const aoSair = jasmine.createSpy('aoSair');
+    const aoSair = vi.fn();
     await abrir(incubado, aoSair);
 
     ouvintes['readyToClose']();

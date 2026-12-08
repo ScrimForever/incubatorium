@@ -11,7 +11,7 @@ describe('cnpjValidator', () => {
 
   it('aceita CNPJ válido, com ou sem máscara', () => {
     expect(erro('11.222.333/0001-81')).toBeNull();
-    expect(cnpjValido('11222333000181')).toBeTrue();
+    expect(cnpjValido('11222333000181')).toBe(true);
   });
 
   it('recusa CNPJ incompleto', () => {

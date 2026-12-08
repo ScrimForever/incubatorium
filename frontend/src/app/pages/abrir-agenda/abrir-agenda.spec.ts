@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -46,7 +47,7 @@ interface Tela {
 describe('AbrirAgenda', () => {
   let fixture: ComponentFixture<AbrirAgenda>;
   let backend: HttpTestingController;
-  let navegou: jasmine.Spy;
+  let navegou: MockInstance;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -67,7 +68,7 @@ describe('AbrirAgenda', () => {
 
     fixture = TestBed.createComponent(AbrirAgenda);
     backend = TestBed.inject(HttpTestingController);
-    navegou = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navegou = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
     backend.expectOne('/api/users/me').flush(CONSULTOR);
     backend.expectOne('/api/consultorias/agenda/minha').flush([PUBLICADA]);
@@ -101,14 +102,14 @@ describe('AbrirAgenda', () => {
   }
 
   it('sem data, o Publicar fica bloqueado e diz o motivo', () => {
-    expect(publicar().disabled).toBeTrue();
+    expect(publicar().disabled).toBe(true);
     expect(pendencia()).toBe('Adicione ao menos uma data.');
   });
 
   it('sem gerar os horários, o Publicar fica bloqueado', () => {
     escolher('2099-01-07');
     expect(pendencia()).toBe('Gere os horários para publicar.');
-    expect(publicar().disabled).toBeTrue();
+    expect(publicar().disabled).toBe(true);
   });
 
   it('ignora o horário que já está na agenda do dia e avisa', () => {
@@ -117,7 +118,7 @@ describe('AbrirAgenda', () => {
     const aviso = el().querySelector('.horarios-ger')?.textContent ?? '';
     expect(aviso).toContain('2 horário(s) adicionado(s)');
     expect(aviso).toContain('1 já ocupado(s)');
-    expect(publicar().disabled).toBeFalse();
+    expect(publicar().disabled).toBe(false);
   });
 
   it('publica as datas do período e volta para a lista com o aviso', () => {

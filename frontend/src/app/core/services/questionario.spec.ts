@@ -34,29 +34,29 @@ describe('etapaCompleta', () => {
     const json = documentoVazio();
     json['1'].nome_proponente = 'Ana';
     json['1'].nome_negocio = 'TecCampos Labs';
-    expect(etapaCompleta(json, 1)).toBeFalse();
+    expect(etapaCompleta(json, 1)).toBe(false);
 
     json['1'].setor_atuacao = 'Tecnologia da informação';
-    expect(etapaCompleta(json, 1)).toBeTrue();
+    expect(etapaCompleta(json, 1)).toBe(true);
     expect(json['1'].cnpj).toBe('');
   });
 
   it('etapas de texto único bastam ter conteúdo', () => {
     const json = documentoVazio();
-    expect(etapaCompleta(json, 2)).toBeFalse();
+    expect(etapaCompleta(json, 2)).toBe(false);
     json['2'].business_canvas = 'Segmento de clientes: ...';
-    expect(etapaCompleta(json, 2)).toBeTrue();
+    expect(etapaCompleta(json, 2)).toBe(true);
   });
 
   it('não aceita texto só com espaços', () => {
     const json = documentoVazio();
     json['3'].sumario_executivo = '    ';
-    expect(etapaCompleta(json, 3)).toBeFalse();
+    expect(etapaCompleta(json, 3)).toBe(false);
   });
 
   it('etapa 4 precisa de ao menos um membro', () => {
     const json = documentoVazio();
-    expect(etapaCompleta(json, 4)).toBeFalse();
+    expect(etapaCompleta(json, 4)).toBe(false);
 
     json['4'].equipe = [
       {
@@ -68,7 +68,7 @@ describe('etapaCompleta', () => {
         telefone: '',
       },
     ];
-    expect(etapaCompleta(json, 4)).toBeTrue();
+    expect(etapaCompleta(json, 4)).toBe(true);
   });
 
   it('etapa 6 exige os três textos e o anexo', () => {
@@ -76,25 +76,25 @@ describe('etapaCompleta', () => {
     json['6'].fornecedores = 'a';
     json['6'].concorrentes = 'b';
     json['6'].analise_acao = 'c';
-    expect(etapaCompleta(json, 6)).toBeFalse();
+    expect(etapaCompleta(json, 6)).toBe(false);
 
     json['6'].arquivos = [anexo('mercado.pdf')];
-    expect(etapaCompleta(json, 6)).toBeTrue();
+    expect(etapaCompleta(json, 6)).toBe(true);
   });
 
   it('etapa 9 depende só das planilhas', () => {
     const json = documentoVazio();
     json['9'].observacoes = 'texto qualquer';
-    expect(etapaCompleta(json, 9)).toBeFalse();
+    expect(etapaCompleta(json, 9)).toBe(false);
 
     json['9'].arquivos = [anexo('financeiro.xlsx')];
-    expect(etapaCompleta(json, 9)).toBeTrue();
+    expect(etapaCompleta(json, 9)).toBe(true);
   });
 });
 
 describe('etapaAcessivel', () => {
   it('a primeira sempre abre', () => {
-    expect(etapaAcessivel(documentoVazio(), 1)).toBeTrue();
+    expect(etapaAcessivel(documentoVazio(), 1)).toBe(true);
   });
 
   it('esvaziar uma etapa fecha todas as seguintes, mesmo preenchidas', () => {
@@ -115,13 +115,13 @@ describe('etapaAcessivel', () => {
       },
     ];
     json['5'].planejamento_produto = 'produto';
-    expect(etapaAcessivel(json, 6)).toBeTrue();
+    expect(etapaAcessivel(json, 6)).toBe(true);
 
     // A equipe some, mas o texto da etapa 5 continua lá.
     json['4'].equipe = [];
-    expect(etapaAcessivel(json, 5)).toBeFalse();
-    expect(etapaAcessivel(json, 6)).toBeFalse();
-    expect(etapaAcessivel(json, 9)).toBeFalse();
+    expect(etapaAcessivel(json, 5)).toBe(false);
+    expect(etapaAcessivel(json, 6)).toBe(false);
+    expect(etapaAcessivel(json, 9)).toBe(false);
     expect(json['5'].planejamento_produto).toBe('produto');
 
     // Voltar a preencher a etapa 4 devolve o caminho inteiro.
@@ -135,18 +135,18 @@ describe('etapaAcessivel', () => {
         telefone: '',
       },
     ];
-    expect(etapaAcessivel(json, 6)).toBeTrue();
+    expect(etapaAcessivel(json, 6)).toBe(true);
   });
 
   it('a seguinte só abre quando a anterior está completa', () => {
     const json = documentoVazio();
-    expect(etapaAcessivel(json, 2)).toBeFalse();
+    expect(etapaAcessivel(json, 2)).toBe(false);
 
     json['1'].nome_proponente = 'Ana';
     json['1'].nome_negocio = 'TecCampos Labs';
     json['1'].setor_atuacao = 'TI';
-    expect(etapaAcessivel(json, 2)).toBeTrue();
-    expect(etapaAcessivel(json, 3)).toBeFalse();
+    expect(etapaAcessivel(json, 2)).toBe(true);
+    expect(etapaAcessivel(json, 3)).toBe(false);
   });
 });
 
@@ -224,33 +224,33 @@ describe('etapaParaRetomar', () => {
 
 describe('emPreenchimento', () => {
   it('só iniciado e pendente mantêm o formulário aberto', () => {
-    expect(emPreenchimento('iniciado')).toBeTrue();
-    expect(emPreenchimento('pendente')).toBeTrue();
-    expect(emPreenchimento('aguardando_aprovacao')).toBeFalse();
-    expect(emPreenchimento('aprovado')).toBeFalse();
-    expect(emPreenchimento('rejeitado')).toBeFalse();
+    expect(emPreenchimento('iniciado')).toBe(true);
+    expect(emPreenchimento('pendente')).toBe(true);
+    expect(emPreenchimento('aguardando_aprovacao')).toBe(false);
+    expect(emPreenchimento('aprovado')).toBe(false);
+    expect(emPreenchimento('rejeitado')).toBe(false);
   });
 });
 
 describe('temConteudo', () => {
   it('documento em branco nao tem conteudo', () => {
-    expect(temConteudo(documentoVazio())).toBeFalse();
+    expect(temConteudo(documentoVazio())).toBe(false);
   });
 
   it('espaco em branco nao conta como conteudo', () => {
     const json = documentoVazio();
     json['3'].sumario_executivo = '   ';
-    expect(temConteudo(json)).toBeFalse();
+    expect(temConteudo(json)).toBe(false);
   });
 
   it('texto, membro ou anexo contam', () => {
     const comTexto = documentoVazio();
     comTexto['2'].business_canvas = 'a';
-    expect(temConteudo(comTexto)).toBeTrue();
+    expect(temConteudo(comTexto)).toBe(true);
 
     const comAnexo = documentoVazio();
     comAnexo['9'].arquivos = [anexo('x.csv')];
-    expect(temConteudo(comAnexo)).toBeTrue();
+    expect(temConteudo(comAnexo)).toBe(true);
   });
 
   it('a nota do avaliador nao conta como conteudo do incubado', () => {
@@ -260,7 +260,7 @@ describe('temConteudo', () => {
       nota: 5,
       comentario: 'otimo',
     };
-    expect(temConteudo(json)).toBeFalse();
+    expect(temConteudo(json)).toBe(false);
   });
 });
 
@@ -296,7 +296,7 @@ describe('ajuste por etapa', () => {
   it('o ajuste nao conta como conteudo do incubado', () => {
     const json = documentoVazio();
     json['2'].ajuste = ajuste;
-    expect(temConteudo(json)).toBeFalse();
+    expect(temConteudo(json)).toBe(false);
   });
 });
 

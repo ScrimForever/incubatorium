@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -22,7 +23,7 @@ const COMUM: UserRead = {
 describe('Dashboard', () => {
   let fixture: ComponentFixture<Dashboard>;
   let backend: HttpTestingController;
-  let navegou: jasmine.Spy;
+  let navegou: MockInstance;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -38,7 +39,7 @@ describe('Dashboard', () => {
 
     fixture = TestBed.createComponent(Dashboard);
     backend = TestBed.inject(HttpTestingController);
-    navegou = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navegou = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -72,7 +73,9 @@ describe('Dashboard', () => {
 
     // Meu plano e Consultorias não entram: os módulos já existem.
     expect(itens.length).toBe(1);
-    expect(itens.map((li) => li.textContent)).toContain(jasmine.stringContaining('Equipe'));
+    expect(itens.map((li) => li.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('Equipe')]),
+    );
   });
 
   it('corrige a URL quando o papel não bate com o do servidor', () => {

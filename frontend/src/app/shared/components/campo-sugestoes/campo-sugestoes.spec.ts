@@ -48,7 +48,7 @@ describe('CampoSugestoes', () => {
     campo.dispatchEvent(new Event('blur'));
     fixture.detectChanges();
     expect(opcoes()).toEqual([]);
-    expect(fixture.componentInstance.controle.touched).toBeTrue();
+    expect(fixture.componentInstance.controle.touched).toBe(true);
   });
 
   it('filtra sem acento nem caixa enquanto se digita', () => {

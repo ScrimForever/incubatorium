@@ -41,19 +41,16 @@ describe('guestGuard', () => {
   }
 
   it('deixa passar quem não tem sessão', () => {
-    expect(executar()).toBeTrue();
+    expect(executar()).toBe(true);
   });
 
-  it('manda quem já está logado para o painel do seu role', (done) => {
+  it('manda quem já está logado para o painel do seu role', () => {
     tokenStore.set(jwtValido());
     const resultado = executar() as Observable<boolean | UrlTree>;
-    expect(isObservable(resultado)).toBeTrue();
+    expect(isObservable(resultado)).toBe(true);
 
-    resultado.subscribe((valor) => {
-      expect(valor instanceof UrlTree).toBeTrue();
-      expect(String(valor)).toBe('/dashboard/admin');
-      done();
-    });
+    let valor: boolean | UrlTree | undefined;
+    resultado.subscribe((v) => (valor = v));
 
     backend.expectOne('/api/users/me').flush({
       id: 'abc',
@@ -66,17 +63,20 @@ describe('guestGuard', () => {
       is_consultor: false,
       is_colaborador: false,
     });
+
+    expect(valor instanceof UrlTree).toBe(true);
+    expect(String(valor)).toBe('/dashboard/admin');
   });
 
-  it('libera a tela quando o token não serve mais', (done) => {
+  it('libera a tela quando o token não serve mais', () => {
     tokenStore.set(jwtValido());
     const resultado = executar() as Observable<boolean | UrlTree>;
 
-    resultado.subscribe((valor) => {
-      expect(valor).toBeTrue();
-      done();
-    });
+    let valor: boolean | UrlTree | undefined;
+    resultado.subscribe((v) => (valor = v));
 
     backend.expectOne('/api/users/me').flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(valor).toBe(true);
   });
 });

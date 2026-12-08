@@ -41,7 +41,7 @@ describe('incubadoGuard', () => {
   }
 
   it('libera o incubado', async () => {
-    expect(await executar({ ...base, is_incubado: true })).toBeTrue();
+    expect(await executar({ ...base, is_incubado: true })).toBe(true);
   });
 
   it('desvia o consultor para a entrada dele', async () => {

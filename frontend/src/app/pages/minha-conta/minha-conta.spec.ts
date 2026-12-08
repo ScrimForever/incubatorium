@@ -63,8 +63,8 @@ describe('MinhaConta', () => {
   it('mostra nome completo e telefone do cadastro, travados', () => {
     const nome: HTMLInputElement = fixture.nativeElement.querySelector('#conta-nome-completo');
     const telefone: HTMLInputElement = fixture.nativeElement.querySelector('#conta-telefone');
-    expect(nome.disabled).toBeTrue();
-    expect(telefone.disabled).toBeTrue();
+    expect(nome.disabled).toBe(true);
+    expect(telefone.disabled).toBe(true);
     expect(nome.value).toBe([USUARIO.nome, USUARIO.sobrenome].filter(Boolean).join(' '));
   });
 

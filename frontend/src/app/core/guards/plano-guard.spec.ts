@@ -46,7 +46,7 @@ describe('destinoPara', () => {
       'rejeitado',
     ];
     const destinos = todos.map((status) => destinoPara(status, 'incubado'));
-    expect(destinos.every((destino) => destino.startsWith('/'))).toBeTrue();
+    expect(destinos.every((destino) => destino.startsWith('/'))).toBe(true);
     // iniciado e pendente dividem o questionário de propósito: são 4 destinos.
     expect(new Set(destinos).size).toBe(4);
   });

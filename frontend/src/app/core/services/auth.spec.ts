@@ -128,14 +128,14 @@ describe('Auth', () => {
   it('recusa e descarta token já expirado', () => {
     tokenStore.set(jwtQueExpiraEm(Math.floor(Date.now() / 1000) - 60));
 
-    expect(auth.isLoggedIn()).toBeFalse();
+    expect(auth.isLoggedIn()).toBe(false);
     expect(tokenStore.get()).toBeNull();
   });
 
   it('aceita token dentro da validade', () => {
     tokenStore.set(jwtQueExpiraEm(Math.floor(Date.now() / 1000) + 3600));
 
-    expect(auth.isLoggedIn()).toBeTrue();
+    expect(auth.isLoggedIn()).toBe(true);
     expect(tokenStore.get()).not.toBeNull();
   });
 
@@ -147,7 +147,7 @@ describe('Auth', () => {
       .expectOne('/api/auth/jwt/logout')
       .flush(null, { status: 204, statusText: 'No Content' });
 
-    expect(auth.isLoggedIn()).toBeFalse();
+    expect(auth.isLoggedIn()).toBe(false);
   });
 
   it('logout limpa o token mesmo se a API falhar', () => {
@@ -158,7 +158,7 @@ describe('Auth', () => {
       .expectOne('/api/auth/jwt/logout')
       .flush({}, { status: 500, statusText: 'Server Error' });
 
-    expect(auth.isLoggedIn()).toBeFalse();
+    expect(auth.isLoggedIn()).toBe(false);
   });
 
   it('logout sem sessão não chama a API', () => {
@@ -166,7 +166,7 @@ describe('Auth', () => {
     auth.logout().subscribe({ complete: () => (completou = true) });
 
     backend.expectNone('/api/auth/jwt/logout');
-    expect(completou).toBeTrue();
+    expect(completou).toBe(true);
   });
 
   it('pede a redefinição de senha', () => {

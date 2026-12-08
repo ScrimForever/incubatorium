@@ -36,7 +36,7 @@ describe('ArquivosService', () => {
     expect(pedido.request.method).toBe('POST');
 
     const corpo = pedido.request.body as FormData;
-    expect(corpo instanceof FormData).toBeTrue();
+    expect(corpo instanceof FormData).toBe(true);
     const enviados = corpo.getAll('arquivos') as File[];
     expect(enviados.map((item) => item.name)).toEqual(['mercado.pdf', 'anexo.pdf']);
 
@@ -47,7 +47,7 @@ describe('ArquivosService', () => {
     service.enviar(9, [arquivo('planilha.xlsx')]).subscribe();
 
     const pedido = http.expectOne('/api/arquivos/questionario/9');
-    expect(pedido.request.headers.has('Content-Type')).toBeFalse();
+    expect(pedido.request.headers.has('Content-Type')).toBe(false);
 
     pedido.flush({ arquivos_recebidos: [] });
   });
