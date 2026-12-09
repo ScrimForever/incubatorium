@@ -91,23 +91,16 @@
           "builder": "@angular/build:extract-i18n"
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ],
+            "buildTarget": "frontend:build:development",
             "tsConfig": "tsconfig.spec.json",
-            "inlineStyleLanguage": "scss",
-            "assets": [
-              {
-                "glob": "**/*",
-                "input": "public"
-              }
+            "runner": "vitest",
+            "setupFiles": [
+              "src/test-setup.ts"
             ],
-            "styles": [
-              "node_modules/driver.js/dist/driver.css",
-              "src/styles.scss"
+            "browsers": [
+              "chromiumHeadless"
             ]
           }
         },

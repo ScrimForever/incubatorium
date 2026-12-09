@@ -10,6 +10,36 @@
 
     <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
       <div class="form-group">
+        <label for="reg-nome">Nome completo</label>
+        <input
+          id="reg-nome"
+          type="text"
+          formControlName="nomeCompleto"
+          autocomplete="name"
+          placeholder="Seu nome e sobrenome"
+        />
+        @if (form.controls.nomeCompleto.invalid && form.controls.nomeCompleto.touched) {
+          <span class="field-error">Informe seu nome e sobrenome.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="reg-telefone">Telefone</label>
+        <input
+          id="reg-telefone"
+          type="tel"
+          formControlName="telefone"
+          appMascara="telefone"
+          inputmode="numeric"
+          autocomplete="tel-national"
+          placeholder="(00) 00000-0000"
+        />
+        @if (form.controls.telefone.invalid && form.controls.telefone.touched) {
+          <span class="field-error">Informe um telefone com DDD.</span>
+        }
+      </div>
+
+      <div class="form-group">
         <label for="reg-email">E-mail</label>
         <input
           id="reg-email"

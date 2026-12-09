@@ -1,5 +1,3 @@
-import { fakeAsync, tick } from '@angular/core/testing';
-
 import { salvarComo } from './salvar-como';
 
 describe('salvarComo', () => {
@@ -8,59 +6,64 @@ describe('salvarComo', () => {
   let revogadas: string[];
 
   beforeEach(() => {
+    vi.useFakeTimers();
     criado = undefined;
     noDocumentoNoClique = undefined;
     revogadas = [];
 
     const original = document.createElement.bind(document);
-    spyOn(document, 'createElement').and.callFake((tag: string) => {
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
       const el = original(tag);
       if (tag === 'a') {
         criado = el as HTMLAnchorElement;
-        spyOn(el, 'click').and.callFake(() => {
+        vi.spyOn(el, 'click').mockImplementation(() => {
           noDocumentoNoClique = el.isConnected;
         });
       }
       return el;
     });
 
-    spyOn(URL, 'createObjectURL').and.returnValue('blob:teste');
-    spyOn(URL, 'revokeObjectURL').and.callFake((u: string) => void revogadas.push(u));
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:teste');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation((u: string) => void revogadas.push(u));
   });
 
   /**
    * Link fora do documento no clique ou URL revogada na mesma volta: nos dois
    * casos o Chrome nao baixa nada, em silencio.
    */
-  it('poe o link no documento antes de clicar, e o tira depois', fakeAsync(() => {
+  it('poe o link no documento antes de clicar, e o tira depois', () => {
     salvarComo(new Blob(['x']), 'mercado.pdf');
 
-    expect(noDocumentoNoClique).withContext('link tem de estar no documento').toBeTrue();
-    expect(criado?.isConnected).withContext('e sair de la depois').toBeFalse();
-    tick(10_000);
-  }));
+    expect(noDocumentoNoClique, 'link tem de estar no documento').toBe(true);
+    expect(criado?.isConnected, 'e sair de la depois').toBe(false);
+    vi.advanceTimersByTime(10_000);
+  });
 
-  it('nao esconde o link: com display none o Chrome ignora o clique', fakeAsync(() => {
+  it('nao esconde o link: com display none o Chrome ignora o clique', () => {
     salvarComo(new Blob(['x']), 'mercado.pdf');
 
-    expect(criado?.hidden).toBeFalse();
+    expect(criado?.hidden).toBe(false);
     expect(criado?.style.display).not.toBe('none');
-    tick(10_000);
-  }));
+    vi.advanceTimersByTime(10_000);
+  });
 
-  it('nomeia o arquivo salvo', fakeAsync(() => {
+  it('nomeia o arquivo salvo', () => {
     salvarComo(new Blob(['x']), 'planilha 2026.xlsx');
 
     expect(criado?.download).toBe('planilha 2026.xlsx');
     expect(criado?.getAttribute('href')).toBe('blob:teste');
-    tick(10_000);
-  }));
+    vi.advanceTimersByTime(10_000);
+  });
 
-  it('so devolve o blob depois, senao o download e cancelado', fakeAsync(() => {
+  it('so devolve o blob depois, senao o download e cancelado', () => {
     salvarComo(new Blob(['x']), 'mercado.pdf');
 
-    expect(revogadas).withContext('nao pode revogar na mesma volta').toEqual([]);
-    tick(10_000);
+    expect(revogadas, 'nao pode revogar na mesma volta').toEqual([]);
+    vi.advanceTimersByTime(10_000);
     expect(revogadas).toEqual(['blob:teste']);
-  }));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 });

@@ -115,7 +115,7 @@ describe('Api', () => {
     fd.append('arquivo', new Blob(['x']), 'teste.txt');
     const promessa = firstValueFrom(api.postMultipart('/arquivos/questionario/1', fd));
     const req = http.expectOne('/api/arquivos/questionario/1');
-    expect(req.request.body instanceof FormData).toBeTrue();
+    expect(req.request.body instanceof FormData).toBe(true);
     req.flush({});
     await promessa;
   });

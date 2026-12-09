@@ -98,7 +98,7 @@ describe('editor-config', () => {
     const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
     editor.root.dispatchEvent(tab);
 
-    expect(tab.defaultPrevented).toBeFalse();
+    expect(tab.defaultPrevented).toBe(false);
     expect(editor.getText()).toBe('item\n');
   });
 });

@@ -41,7 +41,7 @@ describe('consultorGuard', () => {
   }
 
   it('libera o consultor', async () => {
-    expect(await executar({ ...base, is_consultor: true })).toBeTrue();
+    expect(await executar({ ...base, is_consultor: true })).toBe(true);
   });
 
   it('desvia o administrador para o painel dele', async () => {

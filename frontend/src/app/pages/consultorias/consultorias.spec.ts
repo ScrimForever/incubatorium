@@ -87,7 +87,7 @@ describe('Consultorias — cancelar consultoria', () => {
 
   it('o botão não tem mais cadeado e pede confirmação antes de apagar', () => {
     const cancelar = botao('Cancelar consultoria');
-    expect(cancelar?.disabled).toBeFalse();
+    expect(cancelar?.disabled).toBe(false);
     cancelar?.click();
     fixture.detectChanges();
 

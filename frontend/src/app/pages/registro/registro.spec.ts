@@ -44,6 +44,8 @@ describe('Registro', () => {
   }
 
   function cadastro(senha: string, repetir: string): void {
+    preencher('#reg-nome', 'Ana Maria Souza');
+    preencher('#reg-telefone', '22999990000');
     preencher('#reg-email', 'novo@teccampos.com');
     preencher('#reg-senha', senha);
     preencher('#reg-repetir', repetir);
@@ -55,6 +57,17 @@ describe('Registro', () => {
 
     backend.expectNone('/api/auth/register');
     expect(fixture.nativeElement.textContent).toContain('As senhas não conferem.');
+  });
+
+  it('não envia sem sobrenome nem telefone completo', () => {
+    cadastro('12345678', '12345678');
+    preencher('#reg-nome', 'Ana');
+    preencher('#reg-telefone', '2299');
+    enviar();
+
+    backend.expectNone('/api/auth/register');
+    expect(fixture.nativeElement.textContent).toContain('Informe seu nome e sobrenome.');
+    expect(fixture.nativeElement.textContent).toContain('Informe um telefone com DDD.');
   });
 
   it('não envia com senha curta', () => {
@@ -70,7 +83,13 @@ describe('Registro', () => {
     enviar();
 
     const req = backend.expectOne('/api/auth/register');
-    expect(req.request.body).toEqual({ email: 'novo@teccampos.com', password: '12345678' });
+    expect(req.request.body).toEqual({
+      email: 'novo@teccampos.com',
+      password: '12345678',
+      nome: 'Ana',
+      sobrenome: 'Maria Souza',
+      telefone: '(22) 99999-0000',
+    });
     req.flush(
       {
         id: 'abc',

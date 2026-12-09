@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "test:ci": "ng test --watch=false --browsers=ChromeHeadless",
+    "test:ci": "ng test --watch=false",
     "lint": "ng lint",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\" playwright.config.ts",
     "e2e": "playwright test",
@@ -27,12 +27,12 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/common": "^20.3.0",
-    "@angular/compiler": "^20.3.0",
-    "@angular/core": "^20.3.0",
-    "@angular/forms": "^20.3.0",
-    "@angular/platform-browser": "^20.3.0",
-    "@angular/router": "^20.3.0",
+    "@angular/common": "^20.3.35",
+    "@angular/compiler": "^20.3.35",
+    "@angular/core": "^20.3.35",
+    "@angular/forms": "^20.3.35",
+    "@angular/platform-browser": "^20.3.35",
+    "@angular/router": "^20.3.35",
     "driver.js": "1.9.0",
     "ngx-quill": "^28.0.2",
     "quill": "^2.0.3",
@@ -41,22 +41,24 @@
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
-    "@angular/build": "^20.3.35",
-    "@angular/cli": "^20.3.35",
-    "@angular/compiler-cli": "^20.3.0",
+    "@angular/build": "^20.3.43",
+    "@angular/cli": "^20.3.43",
+    "@angular/compiler-cli": "^20.3.35",
     "@eslint/js": "^9.39.2",
     "@playwright/test": "1.65.1",
-    "@types/jasmine": "~5.1.0",
+    "@vitest/browser": "^3.2.7",
     "angular-eslint": "^20.4.0",
     "eslint": "^9.39.2",
-    "jasmine-core": "~5.9.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.2.0",
-    "karma-coverage": "~2.2.0",
-    "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.1.0",
+    "playwright": "^1.65.1",
     "prettier": "^3.9.6",
     "typescript": "~5.9.2",
-    "typescript-eslint": "^8.46.4"
+    "typescript-eslint": "^8.46.4",
+    "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "minimatch@>=7.0.0 <12.0.0": "11.0.10",
+    "tar": "8.0.4",
+    "glob": "14.0.7",
+    "tinypool": "2.2.0"
   }
 }

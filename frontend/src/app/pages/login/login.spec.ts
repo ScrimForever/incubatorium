@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -9,7 +10,7 @@ import { Login } from './login';
 describe('Login', () => {
   let fixture: ComponentFixture<Login>;
   let backend: HttpTestingController;
-  let navegou: jasmine.Spy;
+  let navegou: MockInstance;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -24,7 +25,7 @@ describe('Login', () => {
 
     fixture = TestBed.createComponent(Login);
     backend = TestBed.inject(HttpTestingController);
-    navegou = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navegou = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   });
 
   afterEach(() => {
