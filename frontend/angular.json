@@ -39,6 +39,9 @@
             "styles": [
               "node_modules/driver.js/dist/driver.css",
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "quill-delta"
             ]
           },
           "configurations": {

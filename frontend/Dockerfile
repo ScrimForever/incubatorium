@@ -7,8 +7,7 @@ RUN npm ci --no-audit --no-fund \
     # ferramentas que o ng serve/build não usa (lint, formatação, testes)
     && npm rm --no-save --no-audit --no-fund \
        eslint @eslint/js angular-eslint typescript-eslint prettier \
-       karma karma-chrome-launcher karma-coverage karma-jasmine \
-       karma-jasmine-html-reporter jasmine-core @types/jasmine \
+       vitest @vitest/browser-playwright playwright @playwright/test \
     && npm cache clean --force
 
 
