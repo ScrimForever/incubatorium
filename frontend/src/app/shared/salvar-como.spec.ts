@@ -65,5 +65,7 @@ describe('salvarComo', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    // Sem isso, o createElement do teste seguinte espiona o espião e entra em laço.
+    vi.restoreAllMocks();
   });
 });

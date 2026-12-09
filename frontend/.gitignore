@@ -50,3 +50,6 @@ Thumbs.db
 /test-results
 /playwright-report
 /blob-report
+
+# Vitest (capturas de teste que falhou)
+/.vitest-attachments

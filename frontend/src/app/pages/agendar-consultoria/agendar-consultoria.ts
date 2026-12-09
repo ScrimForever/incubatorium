@@ -175,8 +175,10 @@ export class AgendarConsultoria implements OnInit {
 
   /** O dia aberto; vazio = o primeiro com vaga no mês. */
   protected readonly diaEscolhido = signal('');
+  // Mês sem vaga deixa a lista vazia: o tipo precisa admitir que não há dia.
   protected readonly diaAtual = computed(
-    () => this.dias().find((dia) => dia.data === this.diaEscolhido()) ?? this.dias()[0],
+    (): ReturnType<typeof this.dias>[number] | undefined =>
+      this.dias().find((dia) => dia.data === this.diaEscolhido()) ?? this.dias().at(0),
   );
 
   protected readonly mesTitulo = computed(() => {
