@@ -30,6 +30,12 @@ class StatusEnum(str, enum.Enum):
     rejeitado = "rejeitado"
 
 
+class AcaoAvaliadorEnum(str, enum.Enum):
+    adicionado = "adicionado"
+    removido = "removido"
+    avaliacao = "avaliacao"
+
+
 class Questionario(Base, MixinDate):
     __tablename__ = "questionario"
 
@@ -83,4 +89,30 @@ class QuestionarioAvaliador(Base, MixinDate):
     )
     avaliador_email: Mapped[str] = mapped_column(
         String(255), nullable=False, index=True
+    )
+
+
+class QuestionarioAvaliadorHistorico(Base):
+    """Trilha por avaliador: entrada/saída da seleção e cada avaliação salva."""
+
+    __tablename__ = "questionario_avaliador_historico"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    questionario_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("questionario.id"), nullable=False, index=True
+    )
+    avaliador_email: Mapped[str] = mapped_column(
+        String(255), nullable=False, index=True
+    )
+    acao: Mapped[str] = mapped_column(Enum(AcaoAvaliadorEnum), nullable=False)
+    # Snapshot da avaliação; só preenchido quando `acao` é `avaliacao`.
+    json_questionario: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB, nullable=True
+    )
+    status_questionario: Mapped[str | None] = mapped_column(
+        Enum(StatusEnum), nullable=True
+    )
+    criado_por: Mapped[str] = mapped_column(String(255), nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )

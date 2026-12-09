@@ -3,8 +3,10 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from src.domain.models.questionario import (
+    AcaoAvaliadorEnum,
     Questionario,
     QuestionarioAvaliador,
+    QuestionarioAvaliadorHistorico,
     QuestionarioHistorico,
     StatusEnum,
 )
@@ -207,6 +209,72 @@ class TestAtualizar:
         assert atualizado.status_questionario == StatusEnum.pendente
         assert (
             await async_db.execute(select(QuestionarioHistorico))
+        ).scalars().all() == []
+
+
+class TestAtualizarPorAvaliador:
+    @pytest.mark.asyncio
+    async def test_cada_gravacao_entra_no_historico_do_avaliador(
+        self, async_db, service, criar_usuario, sample_email
+    ):
+        consultor = await criar_usuario("consultor", "av@x.com")
+        questionario = Questionario(
+            usuario_email=sample_email,
+            status_questionario=StatusEnum.pendente,
+            json_questionario={"1": "a"},
+            criado_por=sample_email,
+        )
+        async_db.add(questionario)
+        await async_db.commit()
+        json = {"2": {"nota": {"valor": 4}}}
+
+        await service.atualizar_por_id(
+            consultor,
+            questionario.id,
+            QuestionarioInputSchema(
+                status_questionario=StatusEnum.pendente, json_questionario=json
+            ),
+        )
+        await service.atualizar_por_id(
+            consultor,
+            questionario.id,
+            QuestionarioInputSchema(status_questionario=StatusEnum.aprovado),
+        )
+
+        historico = (
+            (
+                await async_db.execute(
+                    select(QuestionarioAvaliadorHistorico).order_by(
+                        QuestionarioAvaliadorHistorico.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert [
+            (h.avaliador_email, h.acao, h.json_questionario, h.status_questionario)
+            for h in historico
+        ] == [
+            ("av@x.com", AcaoAvaliadorEnum.avaliacao, json, StatusEnum.pendente),
+            ("av@x.com", AcaoAvaliadorEnum.avaliacao, json, StatusEnum.aprovado),
+        ]
+        assert {h.criado_por for h in historico} == {"av@x.com"}
+
+    @pytest.mark.asyncio
+    async def test_questionario_inexistente_nao_grava_historico(
+        self, async_db, service, criar_usuario
+    ):
+        consultor = await criar_usuario("consultor", "av@x.com")
+
+        with pytest.raises(NaoEncontradoError):
+            await service.atualizar_por_id(
+                consultor,
+                999999,
+                QuestionarioInputSchema(status_questionario=StatusEnum.pendente),
+            )
+        assert (
+            await async_db.execute(select(QuestionarioAvaliadorHistorico))
         ).scalars().all() == []
 
 

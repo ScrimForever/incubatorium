@@ -1,7 +1,9 @@
 from datetime import UTC, datetime
 
 from src.domain.models.questionario import (
+    AcaoAvaliadorEnum,
     Questionario,
+    QuestionarioAvaliadorHistorico,
     QuestionarioHistorico,
 )
 from src.domain.models.usuario import User
@@ -58,10 +60,28 @@ class QuestionarioService:
     async def atualizar_por_id(
         self, autor: User, questionario_id: int, entrada: QuestionarioInputSchema
     ) -> Questionario:
-        """Edição pelo consultor: o questionário é de outro usuário, localizado pelo id."""
+        """Edição pelo consultor: o questionário é de outro usuário, localizado pelo id.
+
+        Cada gravação entra no histórico do avaliador com o estado resultante."""
         questionario = await self.repository.buscar_por_id_para_atualizar(
             questionario_id
         )
+        if questionario is not None:
+            json = (
+                entrada.json_questionario
+                if "json_questionario" in entrada.model_fields_set
+                else questionario.json_questionario
+            )
+            self.repository.adicionar_historico(
+                QuestionarioAvaliadorHistorico(
+                    questionario_id=questionario.id,
+                    avaliador_email=autor.email,
+                    acao=AcaoAvaliadorEnum.avaliacao,
+                    json_questionario=json,
+                    status_questionario=entrada.status_questionario,
+                    criado_por=autor.email,
+                )
+            )
         return await self._gravar(questionario, autor, entrada)
 
     async def _gravar(

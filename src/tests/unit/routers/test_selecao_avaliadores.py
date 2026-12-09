@@ -2,8 +2,10 @@ import pytest
 from sqlalchemy import select
 
 from src.domain.models.questionario import (
+    AcaoAvaliadorEnum,
     Questionario,
     QuestionarioAvaliador,
+    QuestionarioAvaliadorHistorico,
     StatusEnum,
 )
 from src.routers.selecao_avaliadores import router
@@ -165,3 +167,65 @@ async def test_lista_vazia_e_email_invalido_sao_422(
 
     assert vazia.status_code == 422
     assert invalido.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_troca_de_selecao_grava_historico_e_mantem_quem_continua(
+    criar_usuario, cliente_api, async_db
+):
+    admin = await criar_usuario("admin")
+    for email in ("c1@example.com", "c2@example.com", "c3@example.com"):
+        await criar_usuario("consultor", email)
+    questionario = await _questionario(async_db)
+    cliente = await cliente_api([router], admin)
+    url = "/questionario-selecionado-avaliadores"
+
+    await cliente.post(
+        url,
+        json={
+            "questionario_id": questionario.id,
+            "avaliadores": ["c1@example.com", "c2@example.com"],
+        },
+    )
+    [mantido_antes] = (
+        await async_db.execute(
+            select(QuestionarioAvaliador.id).where(
+                QuestionarioAvaliador.avaliador_email == "c2@example.com"
+            )
+        )
+    ).scalars()
+    await cliente.post(
+        url,
+        json={
+            "questionario_id": questionario.id,
+            "avaliadores": ["c2@example.com", "c3@example.com"],
+        },
+    )
+
+    historico = (
+        (
+            await async_db.execute(
+                select(QuestionarioAvaliadorHistorico).order_by(
+                    QuestionarioAvaliadorHistorico.id
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert [(h.avaliador_email, h.acao) for h in historico] == [
+        ("c1@example.com", AcaoAvaliadorEnum.adicionado),
+        ("c2@example.com", AcaoAvaliadorEnum.adicionado),
+        ("c1@example.com", AcaoAvaliadorEnum.removido),
+        ("c3@example.com", AcaoAvaliadorEnum.adicionado),
+    ]
+    assert {h.criado_por for h in historico} == {admin.email}
+    assert {h.questionario_id for h in historico} == {questionario.id}
+    [mantido_depois] = (
+        await async_db.execute(
+            select(QuestionarioAvaliador.id).where(
+                QuestionarioAvaliador.avaliador_email == "c2@example.com"
+            )
+        )
+    ).scalars()
+    assert mantido_depois == mantido_antes

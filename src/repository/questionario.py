@@ -1,7 +1,9 @@
 from sqlalchemy import delete, select
 from src.domain.models.questionario import (
+    AcaoAvaliadorEnum,
     Questionario,
     QuestionarioAvaliador,
+    QuestionarioAvaliadorHistorico,
     QuestionarioHistorico,
 )
 from src.repository.base import Repositorio
@@ -79,26 +81,56 @@ class QuestionarioRepository(Repositorio):
         await self.db.refresh(questionario)
         return questionario
 
-    def adicionar_historico(self, historico: QuestionarioHistorico) -> None:
+    def adicionar_historico(
+        self, historico: QuestionarioHistorico | QuestionarioAvaliadorHistorico
+    ) -> None:
         """Inclui o registro na transação corrente (gravado no próximo `salvar()`)."""
         self.db.add(historico)
 
     async def substituir_avaliadores(
         self, questionario: Questionario, emails: list[str], autor: str
     ) -> None:
-        """Troca a seleção de avaliadores pela lista e marca o questionário como avaliado."""
+        """Troca a seleção de avaliadores pela lista e marca o questionário como avaliado.
+
+        Quem continua selecionado é mantido; cada entrada e saída vai para o histórico."""
         questionario.avaliado_admin = True
-        await self.db.execute(
-            delete(QuestionarioAvaliador).where(
-                QuestionarioAvaliador.questionario_id == questionario.id
-            )
+        atuais = set(
+            (
+                await self.db.execute(
+                    select(QuestionarioAvaliador.avaliador_email).where(
+                        QuestionarioAvaliador.questionario_id == questionario.id
+                    )
+                )
+            ).scalars()
         )
+        removidos = sorted(atuais.difference(emails))
+        adicionados = [email for email in emails if email not in atuais]
+        if removidos:
+            await self.db.execute(
+                delete(QuestionarioAvaliador).where(
+                    QuestionarioAvaliador.questionario_id == questionario.id,
+                    QuestionarioAvaliador.avaliador_email.in_(removidos),
+                )
+            )
         self.db.add_all(
             QuestionarioAvaliador(
                 questionario_id=questionario.id,
                 avaliador_email=email,
                 criado_por=autor,
             )
-            for email in emails
+            for email in adicionados
+        )
+        self.db.add_all(
+            QuestionarioAvaliadorHistorico(
+                questionario_id=questionario.id,
+                avaliador_email=email,
+                acao=acao,
+                criado_por=autor,
+            )
+            for acao, lista in (
+                (AcaoAvaliadorEnum.removido, removidos),
+                (AcaoAvaliadorEnum.adicionado, adicionados),
+            )
+            for email in lista
         )
         await self.salvar()
