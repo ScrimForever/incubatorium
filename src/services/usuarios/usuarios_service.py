@@ -141,13 +141,12 @@ class UsuariosService:
                 usuario_email=usuario.email,
                 criado_por=administrador.email,
                 status_questionario=StatusEnum.iniciado,
-                json_questionario=
-                    {
-                        "1": {
-                            "nome_proponente": f"{usuario.nome} {usuario.sobrenome}",
-                            "telefone": {usuario.telefone}
-                        }
+                json_questionario={
+                    "1": {
+                        "nome_proponente": f"{usuario.nome} {usuario.sobrenome}",
+                        "telefone": usuario.telefone,
                     }
+                },
             )
         )
 
