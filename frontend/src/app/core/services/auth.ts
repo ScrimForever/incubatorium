@@ -83,8 +83,15 @@ export class Auth {
     );
   }
 
-  register(email: string, password: string): Observable<UserRead> {
-    return this.api.post<UserRead>(API_ROUTES.auth.register, { email, password });
+  /** O `UserCreate` do backend aceita os dados pessoais junto com e-mail e senha. */
+  register(dados: {
+    email: string;
+    password: string;
+    nome: string;
+    sobrenome: string;
+    telefone: string;
+  }): Observable<UserRead> {
+    return this.api.post<UserRead>(API_ROUTES.auth.register, dados);
   }
 
   /**

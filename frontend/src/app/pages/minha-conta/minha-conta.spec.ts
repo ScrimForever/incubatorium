@@ -60,6 +60,14 @@ describe('MinhaConta', () => {
     fixture.detectChanges();
   }
 
+  it('mostra nome completo e telefone do cadastro, travados', () => {
+    const nome: HTMLInputElement = fixture.nativeElement.querySelector('#conta-nome-completo');
+    const telefone: HTMLInputElement = fixture.nativeElement.querySelector('#conta-telefone');
+    expect(nome.disabled).toBe(true);
+    expect(telefone.disabled).toBe(true);
+    expect(nome.value).toBe([USUARIO.nome, USUARIO.sobrenome].filter(Boolean).join(' '));
+  });
+
   it('chega com o e-mail atual preenchido', () => {
     const campo: HTMLInputElement = fixture.nativeElement.querySelector('#conta-email');
     expect(campo.value).toBe('usuario@teccampos.com');

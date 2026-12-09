@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from src.domain.models.questionario import StatusEnum
 from src.domain.schemas.mixindate_schema import MixinCriadoSchema
@@ -51,3 +53,12 @@ class SelecaoAvaliadoresInput(BaseModel):
 class SelecaoAvaliadoresOutput(BaseModel):
     questionario_id: int
     avaliadores: list[str]
+
+
+class AprovacaoOutputSchema(BaseModel):
+    questionario_id: int
+    usuario_email: str
+    aprovador_email: str
+    status_questionario: StatusEnum
+    justificativa: str | None = None
+    decidido_em: datetime

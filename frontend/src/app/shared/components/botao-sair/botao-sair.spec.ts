@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Auth } from '../../../core/services/auth';
@@ -5,13 +6,13 @@ import { BotaoSair } from './botao-sair';
 
 describe('BotaoSair', () => {
   let fixture: ComponentFixture<BotaoSair>;
-  let sair: jasmine.Spy;
+  let sair: MockInstance;
 
   const el = (seletor: string) =>
     (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(seletor);
 
   beforeEach(async () => {
-    sair = jasmine.createSpy('sair');
+    sair = vi.fn();
     await TestBed.configureTestingModule({
       imports: [BotaoSair],
       providers: [{ provide: Auth, useValue: { sair } }],

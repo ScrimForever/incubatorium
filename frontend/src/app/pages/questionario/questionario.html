@@ -186,27 +186,50 @@
       }
 
       <form [formGroup]="form()">
-        <!-- Etapa 1: os quatro campos curtos. -->
+        <!-- Etapa 1: os campos curtos. -->
         @if (numero() === 1) {
           <div class="quest-grade">
-            @for (campo of camposEtapa1; track campo.nome) {
+            <!-- Dados do cadastro: travados aqui; o plano grava a cópia (proponente e telefone). -->
+            @if (dadosDaConta(); as conta) {
               <div class="form-group">
+                <label for="conta-nome">Nome completo</label>
+                <input id="conta-nome" type="text" [value]="conta.proponente" disabled />
+              </div>
+              <div class="form-group">
+                <label for="conta-telefone">Telefone</label>
+                <input id="conta-telefone" type="text" [value]="conta.telefone" disabled />
+              </div>
+            }
+            @for (campo of camposEtapa1; track campo.nome) {
+              <div class="form-group" [hidden]="campo.daConta && !!dadosDaConta()">
                 <label [attr.for]="campo.nome"
                   >{{ campo.rotulo }}
                   @if (campo.obrigatorio) {
                     <span class="obrigatorio" aria-hidden="true">*</span>
                   }
                 </label>
-                <input
-                  [id]="campo.nome"
-                  type="text"
-                  [formControlName]="campo.nome"
-                  [appMascara]="campo.mascara"
-                  [attr.inputmode]="campo.mascara ? 'numeric' : null"
-                  [readonly]="somenteLeitura()"
-                  [placeholder]="somenteLeitura() ? '' : campo.placeholder"
-                  [attr.aria-required]="campo.obrigatorio"
-                />
+                <!-- Campo com sugestões: um input só, a lista flutua sob ele e aceita
+                     texto fora dela. Em leitura fica o input comum, travado. -->
+                @if (campo.opcoes && !somenteLeitura()) {
+                  <app-campo-sugestoes
+                    [inputId]="campo.nome"
+                    [formControlName]="campo.nome"
+                    [opcoes]="campo.opcoes"
+                    [placeholder]="campo.placeholder"
+                    [obrigatorio]="campo.obrigatorio"
+                  />
+                } @else {
+                  <input
+                    [id]="campo.nome"
+                    type="text"
+                    [formControlName]="campo.nome"
+                    [appMascara]="campo.mascara"
+                    [attr.inputmode]="campo.mascara ? 'numeric' : null"
+                    [readonly]="somenteLeitura()"
+                    [placeholder]="somenteLeitura() ? '' : campo.placeholder"
+                    [attr.aria-required]="campo.obrigatorio"
+                  />
+                }
                 @if (form().controls[campo.nome]; as controle) {
                   @if (
                     !somenteLeitura() && controle.invalid && (controle.touched || tentouAvancar())
@@ -649,12 +672,12 @@
             <label for="membro-formacao"
               >Formação acadêmica <span class="obrigatorio" aria-hidden="true">*</span></label
             >
-            <input
-              id="membro-formacao"
-              type="text"
-              aria-required="true"
+            <app-campo-sugestoes
+              inputId="membro-formacao"
               formControlName="formacao_academica"
-              placeholder="Ex.: Engenharia de Produção"
+              [opcoes]="formacoes"
+              [obrigatorio]="true"
+              [placeholder]="'Ex.: Engenharia de Produção'"
             />
             @if (
               formMembro.controls.formacao_academica.invalid &&

@@ -53,9 +53,11 @@ test('preenche as nove etapas, anexa, baixa e apaga arquivo, e envia para análi
   await expect(page).toHaveURL(/\/questionario$/);
 
   // 1 — negócio
-  await page.getByPlaceholder('Insira o nome do proponente').fill('Proponente PW');
+  // O proponente vem do cadastro: nome completo travado, sem digitar.
+  await expect(page.getByLabel('Nome completo')).toBeDisabled();
   await page.getByPlaceholder('Insira o nome do negócio').fill('Negócio Completo PW');
-  await page.getByPlaceholder('Insira o setor de atuação').fill('Tecnologia');
+  await page.locator('#setor_atuacao').fill('tecno');
+  await page.getByRole('option', { name: 'Tecnologia da informação' }).click();
   await page.getByPlaceholder('00.000.000/0000-00').fill('11222333000181');
   await proximo(page, 'Canvas');
 

@@ -23,12 +23,12 @@ describe('App', () => {
 
   it('sem sessão, a raiz não é marcada: nas telas de entrada a barra não fica reservada', () => {
     TestBed.createComponent(App).detectChanges();
-    expect(raiz.classList.contains('dentro-do-sistema')).toBeFalse();
+    expect(raiz.classList.contains('dentro-do-sistema')).toBe(false);
   });
 
   it('com token, marca a raiz — é o que reserva o lugar da barra dentro do sistema', () => {
     localStorage.setItem(STORAGE_TOKEN_KEY, 'token-de-teste');
     TestBed.createComponent(App).detectChanges();
-    expect(raiz.classList.contains('dentro-do-sistema')).toBeTrue();
+    expect(raiz.classList.contains('dentro-do-sistema')).toBe(true);
   });
 });

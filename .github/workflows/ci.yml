@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -102,7 +102,11 @@ jobs:
       - name: Formatação (Prettier)
         run: npx prettier --check "src/**/*.{ts,html,scss}" "e2e/**/*.ts"
 
-      - name: Testes (Karma, Chrome headless)
+      # O Vitest roda os testes no Chromium headless do Playwright, que não vem no npm ci.
+      - name: Navegador dos testes (Chromium headless)
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      - name: Testes (Vitest, Chromium headless)
         run: npm run test:ci
 
       - name: Build

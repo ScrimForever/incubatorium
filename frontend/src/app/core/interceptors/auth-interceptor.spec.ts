@@ -26,7 +26,7 @@ describe('authInterceptor', () => {
   afterEach(() => http.verify());
 
   it('injeta o bearer token quando há sessão', async () => {
-    spyOn(tokenStore, 'get').and.returnValue('meu-jwt');
+    vi.spyOn(tokenStore, 'get').mockReturnValue('meu-jwt');
     const promessa = firstValueFrom(client.get('/api/users/me'));
     const req = http.expectOne('/api/users/me');
     expect(req.request.headers.get('Authorization')).toBe('Bearer meu-jwt');
@@ -35,10 +35,10 @@ describe('authInterceptor', () => {
   });
 
   it('não injeta header quando não há token', async () => {
-    spyOn(tokenStore, 'get').and.returnValue(null);
+    vi.spyOn(tokenStore, 'get').mockReturnValue(null);
     const promessa = firstValueFrom(client.get('/api/auth/register'));
     const req = http.expectOne('/api/auth/register');
-    expect(req.request.headers.has('Authorization')).toBeFalse();
+    expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush({});
     await promessa;
   });

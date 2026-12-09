@@ -33,12 +33,12 @@ describe('authGuard', () => {
 
   it('libera a rota quando existe token', () => {
     tokenStore.set('token-jwt');
-    expect(executar()).toBeTrue();
+    expect(executar()).toBe(true);
   });
 
   it('manda para o login quando não há token', () => {
     const resultado = executar();
-    expect(resultado instanceof UrlTree).toBeTrue();
+    expect(resultado instanceof UrlTree).toBe(true);
     expect(String(resultado)).toBe('/login');
   });
 });

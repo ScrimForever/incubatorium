@@ -44,22 +44,22 @@ describe('adminGuard', () => {
   }
 
   it('libera o admin (is_superuser)', async () => {
-    expect(await executar({ ...base, is_superuser: true })).toBeTrue();
+    expect(await executar({ ...base, is_superuser: true })).toBe(true);
   });
 
   it('libera o admin (is_admin)', async () => {
-    expect(await executar({ ...base, is_admin: true })).toBeTrue();
+    expect(await executar({ ...base, is_admin: true })).toBe(true);
   });
 
   it('desvia o avaliador para a lista de planos', async () => {
     const resultado = await executar({ ...base, is_consultor: true });
-    expect(resultado instanceof UrlTree).toBeTrue();
+    expect(resultado instanceof UrlTree).toBe(true);
     expect(String(resultado)).toBe('/planos-de-negocio');
   });
 
   it('desvia o incubado para o painel dele', async () => {
     const resultado = await executar(base);
-    expect(resultado instanceof UrlTree).toBeTrue();
+    expect(resultado instanceof UrlTree).toBe(true);
     expect(String(resultado)).toBe('/dashboard/incubado');
   });
 

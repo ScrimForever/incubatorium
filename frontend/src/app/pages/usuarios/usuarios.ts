@@ -30,6 +30,7 @@ import { Paginacao } from '../../shared/components/paginacao/paginacao';
 import { Painel } from '../../shared/components/painel/painel';
 import { ToggleSenha } from '../../shared/components/toggle-senha/toggle-senha';
 import { Mascara, mascararValorSalvo } from '../../shared/directives/mascara';
+import { nomeCompletoValidator, separarNome } from '../../shared/validators/nome-completo';
 import { ToastService } from '../../core/services/toast';
 import { CLASSE_SITUACAO, ROTULO_SITUACAO } from '../../core/models/incubado';
 
@@ -118,8 +119,8 @@ export class Usuarios implements OnInit {
   protected readonly avatares = signal<Record<string, string>>({});
 
   protected readonly formNovo = this.fb.nonNullable.group({
-    nome: ['', Validators.required],
-    sobrenome: ['', Validators.required],
+    // Um campo só na tela; a API guarda `nome` e `sobrenome` (`separarNome`).
+    nomeCompleto: ['', [Validators.required, nomeCompletoValidator]],
     telefone: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(MIN_PASSWORD_LENGTH)]],
@@ -404,8 +405,7 @@ export class Usuarios implements OnInit {
     this.formNovo.controls.password.setValidators([Validators.minLength(MIN_PASSWORD_LENGTH)]);
     this.formNovo.controls.password.updateValueAndValidity();
     this.formNovo.reset({
-      nome: u.nome ?? '',
-      sobrenome: u.sobrenome ?? '',
+      nomeCompleto: [u.nome, u.sobrenome].filter((parte) => parte?.trim()).join(' '),
       // A máscara só formata o que se digita: o valor salvo entra já formatado.
       telefone: mascararValorSalvo('telefone', u.telefone ?? ''),
       email: u.email,
@@ -416,21 +416,18 @@ export class Usuarios implements OnInit {
   }
 
   private obrigatoriosDaCriacao(exigir: boolean): void {
-    for (const campo of [
-      this.formNovo.controls.nome,
-      this.formNovo.controls.sobrenome,
-      this.formNovo.controls.telefone,
-    ]) {
-      campo.setValidators(exigir ? Validators.required : null);
-      campo.updateValueAndValidity();
-    }
+    const { nomeCompleto, telefone } = this.formNovo.controls;
+    nomeCompleto.setValidators(exigir ? [Validators.required, nomeCompletoValidator] : null);
+    telefone.setValidators(exigir ? Validators.required : null);
+    nomeCompleto.updateValueAndValidity();
+    telefone.updateValueAndValidity();
   }
 
   /** Só o que mudou vai no PATCH: campo vazio não apaga o que a conta já tem. */
   private alteracaoDe(alvo: UsuarioAdmin): AlteracaoUsuario {
-    const { nome, sobrenome, telefone, password, perfil } = this.formNovo.getRawValue();
+    const { nomeCompleto, telefone, password, perfil } = this.formNovo.getRawValue();
     const alteracao: AlteracaoUsuario = {};
-    const texto = { nome, sobrenome, telefone } as const;
+    const texto = { ...separarNome(nomeCompleto), telefone } as const;
     for (const campo of ['nome', 'sobrenome', 'telefone'] as const) {
       const novo = texto[campo].trim();
       const atual = alvo[campo] ?? '';
@@ -493,12 +490,11 @@ export class Usuarios implements OnInit {
           },
         });
     } else {
-      const { nome, sobrenome, telefone, email, password, perfil } = this.formNovo.getRawValue();
+      const { nomeCompleto, telefone, email, password, perfil } = this.formNovo.getRawValue();
       const dados: NovoUsuario = {
         email,
         password,
-        nome,
-        sobrenome,
+        ...separarNome(nomeCompleto),
         telefone,
         ...flagsDoPapel(perfil),
       };

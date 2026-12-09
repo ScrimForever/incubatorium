@@ -45,16 +45,16 @@ describe('avaliadorGuard', () => {
   }
 
   it('libera o avaliador', async () => {
-    expect(await executar({ ...base, is_consultor: true })).toBeTrue();
+    expect(await executar({ ...base, is_consultor: true })).toBe(true);
   });
 
   it('libera o administrador, que também avalia', async () => {
-    expect(await executar({ ...base, is_superuser: true })).toBeTrue();
+    expect(await executar({ ...base, is_superuser: true })).toBe(true);
   });
 
   it('desvia o incubado para o painel dele', async () => {
     const resultado = await executar(base);
-    expect(resultado instanceof UrlTree).toBeTrue();
+    expect(resultado instanceof UrlTree).toBe(true);
     expect(String(resultado)).toBe('/dashboard/incubado');
   });
 

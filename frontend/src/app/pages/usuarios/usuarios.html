@@ -208,28 +208,15 @@
 
         <!-- Campos do formulário -->
         <div class="form-group">
-          <label for="novo-nome">Nome</label>
+          <label for="novo-nome">Nome completo</label>
           <input
             id="novo-nome"
             type="text"
-            [formControl]="formNovo.controls.nome"
-            autocomplete="given-name"
+            [formControl]="formNovo.controls.nomeCompleto"
+            autocomplete="name"
           />
-          @if (formNovo.controls.nome.invalid && formNovo.controls.nome.touched) {
-            <span class="field-error">Nome é obrigatório.</span>
-          }
-        </div>
-
-        <div class="form-group">
-          <label for="novo-sobrenome">Sobrenome</label>
-          <input
-            id="novo-sobrenome"
-            type="text"
-            [formControl]="formNovo.controls.sobrenome"
-            autocomplete="family-name"
-          />
-          @if (formNovo.controls.sobrenome.invalid && formNovo.controls.sobrenome.touched) {
-            <span class="field-error">Sobrenome é obrigatório.</span>
+          @if (formNovo.controls.nomeCompleto.invalid && formNovo.controls.nomeCompleto.touched) {
+            <span class="field-error">Informe nome e sobrenome.</span>
           }
         </div>
 

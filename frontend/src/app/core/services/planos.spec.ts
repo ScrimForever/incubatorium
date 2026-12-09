@@ -133,7 +133,7 @@ describe('PlanosService', () => {
     http
       .expectOne('/api/usuarios/ana%40teccampos.com/plano')
       .flush({ status_questionario: 'aprovado', json_questionario: {} });
-    expect(aberto).toBeTrue();
+    expect(aberto).toBe(true);
   });
 
   it('consultor não designado não abre o plano, mesmo que o backend deixe', () => {
@@ -275,7 +275,7 @@ describe('PlanosService', () => {
       const corpo = pedido.request.body as QuestionarioEntrada;
       expect(corpo.status_questionario).toBe('rejeitado');
       expect(corpo.json_questionario.decisao).toEqual(
-        jasmine.objectContaining({
+        expect.objectContaining({
           status: 'rejeitado',
           por: 'coordenacao@teccampos.com',
           justificativa: 'Faltou o financeiro.',
@@ -402,7 +402,7 @@ describe('PlanosService', () => {
       });
       designacao.flush({});
       http.expectNone('/api/questionario/7');
-      expect(feito).toBeTrue();
+      expect(feito).toBe(true);
     });
 
     it('designar recusa lista vazia e quem nao e da coordenacao', () => {

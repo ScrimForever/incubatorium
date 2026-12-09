@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 
 from src.domain.models.usuario import User
 from src.domain.schemas.questionario_schema import (
+    AprovacaoOutputSchema,
     QuestionarioInputSchema,
     QuestionarioOutputSchema,
 )
@@ -64,6 +65,18 @@ async def buscar_todos_questionarios(
 ):
     """Admin: todos os questionários. Avaliador: os avaliados pelo admin em que foi selecionado."""
     return await service.listar_para(user)
+
+
+@router.get("/aprovacoes", response_model=list[AprovacaoOutputSchema])
+async def historico_de_aprovacoes(
+    questionario_id: int | None = None,
+    user: User = Depends(editor_questionario_de_incubado),
+    service: QuestionarioService = Depends(get_questionario_service),
+):
+    """Consultor (ou admin): aprovações e devoluções, com quem decidiu.
+
+    Sem `questionario_id`, lista as de todos os questionários."""
+    return await service.listar_aprovacoes(questionario_id)
 
 
 @router.get("/{questionario_id}", response_model=QuestionarioOutputSchema)

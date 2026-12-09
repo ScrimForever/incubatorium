@@ -33,7 +33,7 @@ describe('VisualizadorArquivo', () => {
 
     const img: HTMLImageElement | null = fixture.nativeElement.querySelector('.visu-imagem-real');
     expect(img).toBeTruthy();
-    expect(img?.getAttribute('src')?.startsWith('blob:')).toBeTrue();
+    expect(img?.getAttribute('src')?.startsWith('blob:')).toBe(true);
   });
 
   it('pdf vai para o quadro do navegador, nao para o <pre>', () => {

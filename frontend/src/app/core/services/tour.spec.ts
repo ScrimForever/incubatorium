@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Config, Driver } from 'driver.js';
 
@@ -6,8 +7,8 @@ import { DRIVER, PassoTour, TourService } from './tour';
 describe('TourService', () => {
   let service: TourService;
   let configs: Config[];
-  let drive: jasmine.Spy;
-  let destroy: jasmine.Spy;
+  let drive: MockInstance;
+  let destroy: MockInstance;
   const alvos: HTMLElement[] = [];
 
   const PASSOS: PassoTour[] = [
@@ -25,8 +26,8 @@ describe('TourService', () => {
 
   beforeEach(() => {
     configs = [];
-    drive = jasmine.createSpy('drive');
-    destroy = jasmine.createSpy('destroy');
+    drive = vi.fn();
+    destroy = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         {
@@ -65,7 +66,7 @@ describe('TourService', () => {
     service.iniciar(PASSOS);
     const config = configs[0];
     const tour = {
-      destroy: jasmine.createSpy('destroy'),
+      destroy: vi.fn(),
       hasNextStep: () => true,
     } as unknown as Driver;
     const opcoes = { driver: tour, config, state: {} } as never;
@@ -81,7 +82,7 @@ describe('TourService', () => {
   it('o "Concluir" do último passo fecha', () => {
     service.iniciar(PASSOS);
     const tour = {
-      destroy: jasmine.createSpy('destroy'),
+      destroy: vi.fn(),
       hasNextStep: () => false,
     } as unknown as Driver;
     configs[0].onDestroyStarted?.(undefined, {}, { driver: tour } as never);
@@ -98,7 +99,7 @@ describe('TourService', () => {
     service.iniciarNaPrimeiraVisita('teste', PASSOS);
 
     expect(drive).toHaveBeenCalledTimes(1);
-    expect(service.jaViu('teste')).toBeTrue();
+    expect(service.jaViu('teste')).toBe(true);
   });
 
   it('o botão reabre mesmo depois de visto', () => {
@@ -122,7 +123,7 @@ describe('TourService', () => {
     const config = configs[0];
     expect(config.steps?.length).toBe(2);
 
-    const moveNext = jasmine.createSpy('moveNext');
+    const moveNext = vi.fn();
     const tour = { moveNext } as unknown as Driver;
     config.steps?.[0].popover?.onNextClick?.(undefined, {}, { driver: tour } as never);
     expect(visao).toBe('calendario');

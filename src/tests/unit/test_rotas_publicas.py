@@ -32,6 +32,7 @@ ROTAS_CONGELADAS = {
     ("/questionario", "POST"),
     ("/questionario", "PUT"),
     ("/questionario/todos", "GET"),
+    ("/questionario/aprovacoes", "GET"),
     ("/questionario/{questionario_id}", "PUT"),
     ("/questionario/{questionario_id}", "GET"),
     ("/reenviar_codigo/{email}", "POST"),
