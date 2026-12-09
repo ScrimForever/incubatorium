@@ -41,19 +41,19 @@
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
-    "@angular/build": "^20.3.43",
+    "@angular/build": "^22.3.0",
     "@angular/cli": "^20.3.43",
     "@angular/compiler-cli": "^20.3.35",
     "@eslint/js": "^9.39.2",
     "@playwright/test": "1.65.1",
-    "@vitest/browser": "^3.2.7",
+    "@vitest/browser": "^5.1.2",
     "angular-eslint": "^20.4.0",
     "eslint": "^9.39.2",
     "playwright": "^1.65.1",
     "prettier": "^3.9.6",
     "typescript": "~5.9.2",
     "typescript-eslint": "^8.46.4",
-    "vitest": "^3.2.7"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "minimatch@>=7.0.0 <12.0.0": "11.0.10",
