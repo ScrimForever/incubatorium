@@ -257,9 +257,36 @@ class TestAtualizarPorAvaliador:
             for h in historico
         ] == [
             ("av@x.com", AcaoAvaliadorEnum.avaliacao, json, StatusEnum.pendente),
-            ("av@x.com", AcaoAvaliadorEnum.avaliacao, json, StatusEnum.aprovado),
+            ("av@x.com", AcaoAvaliadorEnum.decisao, json, StatusEnum.aprovado),
         ]
         assert {h.criado_por for h in historico} == {"av@x.com"}
+
+    @pytest.mark.asyncio
+    async def test_salvar_ja_aprovado_e_avaliacao_nao_nova_decisao(
+        self, async_db, service, criar_usuario, sample_email
+    ):
+        consultor = await criar_usuario("consultor", "av@x.com")
+        questionario = Questionario(
+            usuario_email=sample_email,
+            status_questionario=StatusEnum.aprovado,
+            json_questionario={},
+            criado_por=sample_email,
+        )
+        async_db.add(questionario)
+        await async_db.commit()
+
+        await service.atualizar_por_id(
+            consultor,
+            questionario.id,
+            QuestionarioInputSchema(status_questionario=StatusEnum.aprovado),
+        )
+
+        [historico] = (
+            (await async_db.execute(select(QuestionarioAvaliadorHistorico)))
+            .scalars()
+            .all()
+        )
+        assert historico.acao == AcaoAvaliadorEnum.avaliacao
 
     @pytest.mark.asyncio
     async def test_questionario_inexistente_nao_grava_historico(

@@ -29,7 +29,13 @@ def upgrade() -> None:
         sa.Column("avaliador_email", sa.String(length=255), nullable=False),
         sa.Column(
             "acao",
-            sa.Enum("adicionado", "removido", "avaliacao", name="acaoavaliadorenum"),
+            sa.Enum(
+                "adicionado",
+                "removido",
+                "avaliacao",
+                "decisao",
+                name="acaoavaliadorenum",
+            ),
             nullable=False,
         ),
         sa.Column(

@@ -134,3 +134,22 @@ class QuestionarioRepository(Repositorio):
             for email in lista
         )
         await self.salvar()
+
+    async def listar_decisoes(
+        self, questionario_id: int | None = None
+    ) -> list[tuple[QuestionarioAvaliadorHistorico, str]]:
+        """Decisões do histórico de avaliadores, com o e-mail do dono do questionário."""
+        consulta = (
+            select(QuestionarioAvaliadorHistorico, Questionario.usuario_email)
+            .join(
+                Questionario,
+                Questionario.id == QuestionarioAvaliadorHistorico.questionario_id,
+            )
+            .where(QuestionarioAvaliadorHistorico.acao == AcaoAvaliadorEnum.decisao)
+            .order_by(QuestionarioAvaliadorHistorico.id)
+        )
+        if questionario_id is not None:
+            consulta = consulta.where(
+                QuestionarioAvaliadorHistorico.questionario_id == questionario_id
+            )
+        return [tuple(linha) for linha in (await self.db.execute(consulta)).all()]

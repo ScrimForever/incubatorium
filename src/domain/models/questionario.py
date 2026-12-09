@@ -34,6 +34,8 @@ class AcaoAvaliadorEnum(str, enum.Enum):
     adicionado = "adicionado"
     removido = "removido"
     avaliacao = "avaliacao"
+    # Avaliação que levou o questionário a `aprovado` ou `rejeitado`.
+    decisao = "decisao"
 
 
 class Questionario(Base, MixinDate):
