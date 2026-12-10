@@ -22,14 +22,14 @@ describe('VisualizadorArquivo', () => {
   const texto = (html: string): string => html.replace(/\s+/g, ' ').trim();
 
   /**
-   * Redesenha ate o `Blob.text()` resolver e `seletor` aparecer. O tempo da
+   * Redesenha ate o `Blob.text()` resolver e `seletor` ganhar conteudo. O tempo da
    * leitura varia (no CI passa de 20 ms as vezes): espera fixa deixa o teste instavel.
    */
   async function depoisDeLer(seletor: string): Promise<void> {
     await vi.waitFor(() => {
       fixture.detectChanges();
-      if (!fixture.nativeElement.querySelector(seletor)) {
-        throw new Error(`${seletor} ainda nao apareceu`);
+      if (!fixture.nativeElement.querySelector(seletor)?.textContent?.trim()) {
+        throw new Error(`${seletor} ainda sem conteudo`);
       }
     });
   }
