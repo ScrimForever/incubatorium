@@ -133,7 +133,9 @@
                       <button
                         type="button"
                         class="lista-item"
-                        [attr.aria-label]="'Escolher ' + (avaliador.nome_completo ?? avaliador.email)"
+                        [attr.aria-label]="
+                          'Escolher ' + (avaliador.nome_completo ?? avaliador.email)
+                        "
                         (click)="escolher(avaliador.email)"
                       >
                         <span class="lista-identidade">
