@@ -93,7 +93,7 @@ async def test_sem_pendentes_ninguem_e_avisado(async_db, service, cenario):
 @pytest.mark.asyncio
 async def test_consultor_e_lembrado_uma_vez_6h_antes(async_db, service, cenario):
     janela, ana, *_ = cenario
-    ana.nome, ana.sobrenome = "Ana", "Souza"
+    ana.nome_completo = "Ana Souza"
     async_db.add(
         Questionario(
             usuario_email=ana.email,

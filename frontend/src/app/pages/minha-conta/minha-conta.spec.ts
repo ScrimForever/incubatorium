@@ -17,6 +17,7 @@ const USUARIO: UserRead = {
   is_admin: false,
   is_consultor: false,
   is_colaborador: false,
+  nome_completo: 'Ana Souza',
 };
 
 describe('MinhaConta', () => {
@@ -65,7 +66,7 @@ describe('MinhaConta', () => {
     const telefone: HTMLInputElement = fixture.nativeElement.querySelector('#conta-telefone');
     expect(nome.disabled).toBe(true);
     expect(telefone.disabled).toBe(true);
-    expect(nome.value).toBe([USUARIO.nome, USUARIO.sobrenome].filter(Boolean).join(' '));
+    expect(nome.value).toBe(USUARIO.nome_completo);
   });
 
   it('chega com o e-mail atual preenchido', () => {

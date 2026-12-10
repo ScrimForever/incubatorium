@@ -64,8 +64,7 @@ class UsuariosService:
             is_colaborador=corpo.is_colaborador,
             is_consultor=corpo.is_consultor,
             is_incubado=corpo.is_incubado,
-            nome=corpo.nome,
-            sobrenome=corpo.sobrenome,
+            nome_completo=corpo.nome_completo,
             telefone=corpo.telefone,
         )
         await self.usuarios.criar(usuario, ativo=ativo)
@@ -105,7 +104,7 @@ class UsuariosService:
                 "O admin não pode remover o próprio perfil de admin nem se desativar."
             )
 
-        for campo in ("nome", "sobrenome", "telefone", "is_active"):
+        for campo in ("nome_completo", "telefone", "is_active"):
             if campo in corpo.model_fields_set:
                 setattr(usuario, campo, getattr(corpo, campo))
         if corpo.password is not None:
@@ -143,7 +142,7 @@ class UsuariosService:
                 status_questionario=StatusEnum.iniciado,
                 json_questionario={
                     "1": {
-                        "nome_proponente": f"{usuario.nome} {usuario.sobrenome}",
+                        "nome_proponente": usuario.nome_completo,
                         "telefone": usuario.telefone,
                     }
                 },

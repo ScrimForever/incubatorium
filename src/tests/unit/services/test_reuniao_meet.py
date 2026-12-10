@@ -108,9 +108,9 @@ async def test_convite_vai_por_email_para_consultor_e_incubado(async_db, criar_u
             return True
 
     consultor = await criar_usuario("consultor", "cons@example.com")
-    consultor.nome, consultor.sobrenome = "Carlos", "Lima"
+    consultor.nome_completo = "Carlos Lima"
     incubado = await criar_usuario("incubado", "ana@example.com")
-    incubado.nome, incubado.sobrenome = "Ana", "Souza"
+    incubado.nome_completo = "Ana Souza"
     async_db.add(
         Questionario(
             usuario_email=incubado.email,

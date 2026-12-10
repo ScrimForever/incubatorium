@@ -107,8 +107,7 @@ describe('UsuariosService', () => {
     const dados: NovoUsuario = {
       email: 'novo@teccampos.com',
       password: 'senha123',
-      nome: 'Novo',
-      sobrenome: 'Usuario',
+      nome_completo: 'Novo Usuario',
       telefone: '(51) 99999-9999',
       is_admin: false,
       is_colaborador: false,
@@ -122,7 +121,7 @@ describe('UsuariosService', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(dados);
     req.flush(
-      { ...CONTA, email: dados.email, nome: dados.nome },
+      { ...CONTA, email: dados.email, nome_completo: dados.nome_completo },
       { status: 201, statusText: 'Created' },
     );
 
