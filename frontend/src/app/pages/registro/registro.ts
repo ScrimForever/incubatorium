@@ -11,7 +11,7 @@ import { Icone } from '../../shared/components/icone/icone';
 import { ToggleSenha } from '../../shared/components/toggle-senha/toggle-senha';
 import { Mascara } from '../../shared/directives/mascara';
 import { matchPasswordsValidator } from '../../shared/validators/match-passwords';
-import { nomeCompletoValidator, separarNome } from '../../shared/validators/nome-completo';
+import { nomeCompletoValidator } from '../../shared/validators/nome-completo';
 import { telefoneValidator } from '../../shared/validators/telefone';
 
 @Component({
@@ -59,7 +59,7 @@ export class Registro {
 
     const { nomeCompleto, telefone, email, password } = this.form.getRawValue();
     this.auth
-      .register({ email, password, ...separarNome(nomeCompleto), telefone })
+      .register({ email, password, nome_completo: nomeCompleto.trim(), telefone })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

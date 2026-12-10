@@ -356,7 +356,7 @@ export class Questionario implements OnInit {
       .subscribe({
         next: (contas) => {
           const dono = contas.find((c) => c.email === this.email());
-          this.nomeDono.set([dono?.nome, dono?.sobrenome].filter(Boolean).join(' '));
+          this.nomeDono.set(dono?.nome_completo?.trim() ?? '');
           const telefone = mascararValorSalvo('telefone', dono?.telefone ?? '');
           this.telefoneDono.set(telefone);
           // A etapa 1 pode já estar montada com a cópia do plano: troca pelo da conta.
@@ -732,14 +732,13 @@ export class Questionario implements OnInit {
    */
   protected readonly dadosDaConta = computed(() => {
     const user = this.user();
-    const nome = user?.nome?.trim();
+    const nome = user?.nome_completo?.trim();
     if (this.modo() === 'avaliacao' || !nome) {
       return null;
     }
-    const sobrenome = user?.sobrenome?.trim() ?? '';
     return {
       telefone: mascararValorSalvo('telefone', user?.telefone ?? ''),
-      proponente: [nome, sobrenome].filter(Boolean).join(' '),
+      proponente: nome,
     };
   });
   /** Editor vazio vira `''` (o `required` segue valendo) e sem `&nbsp;` no lugar de espaço. */

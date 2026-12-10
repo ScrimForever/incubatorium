@@ -87,8 +87,7 @@ export class Auth {
   register(dados: {
     email: string;
     password: string;
-    nome: string;
-    sobrenome: string;
+    nome_completo: string;
     telefone: string;
   }): Observable<UserRead> {
     return this.api.post<UserRead>(API_ROUTES.auth.register, dados);

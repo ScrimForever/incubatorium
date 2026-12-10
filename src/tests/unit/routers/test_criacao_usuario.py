@@ -12,8 +12,7 @@ def _corpo(email="novo@example.com", perfil="is_colaborador", **extra):
     corpo = {
         "email": email,
         "password": "senha-forte",
-        "nome": "Ana",
-        "sobrenome": "Silva",
+        "nome_completo": "Ana Silva",
         "telefone": "+55 11 999999999",
         **{p: False for p in PERFIS},
     }
@@ -59,9 +58,8 @@ async def test_admin_cria_conta_ativa_sem_codigo_em_cada_perfil(
     criado = await async_db.scalar(select(User).where(User.email == "novo@example.com"))
     assert criado.is_active is True
     assert criado.codigo_ativacao is None
-    assert (criado.nome, criado.sobrenome, criado.telefone) == (
-        "Ana",
-        "Silva",
+    assert (criado.nome_completo, criado.telefone) == (
+        "Ana Silva",
         "+55 11 999999999",
     )
     assert criado.hashed_password != "senha-forte"
@@ -106,8 +104,7 @@ async def test_exige_exatamente_um_perfil(marcados, criar_usuario, cliente_api):
     corpo = {
         "email": "novo@example.com",
         "password": "senha",
-        "nome": "Ana",
-        "sobrenome": "Silva",
+        "nome_completo": "Ana Silva",
         "telefone": "+55 11 999999999",
         **{p: False for p in PERFIS},
     }

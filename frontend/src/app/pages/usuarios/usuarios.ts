@@ -30,7 +30,7 @@ import { Paginacao } from '../../shared/components/paginacao/paginacao';
 import { Painel } from '../../shared/components/painel/painel';
 import { ToggleSenha } from '../../shared/components/toggle-senha/toggle-senha';
 import { Mascara, mascararValorSalvo } from '../../shared/directives/mascara';
-import { nomeCompletoValidator, separarNome } from '../../shared/validators/nome-completo';
+import { nomeCompletoValidator } from '../../shared/validators/nome-completo';
 import { ToastService } from '../../core/services/toast';
 import { CLASSE_SITUACAO, ROTULO_SITUACAO } from '../../core/models/incubado';
 
@@ -57,7 +57,7 @@ const POR_PAGINA = 10;
 
 /** O que a busca varre — o placeholder promete nome e e-mail. */
 const alvoDaBusca = (u: UsuarioAdmin): string =>
-  [u.nome, u.sobrenome, u.email].filter(Boolean).join(' ').toLowerCase();
+  [u.nome_completo, u.email].filter(Boolean).join(' ').toLowerCase();
 
 const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
 
@@ -119,7 +119,6 @@ export class Usuarios implements OnInit {
   protected readonly avatares = signal<Record<string, string>>({});
 
   protected readonly formNovo = this.fb.nonNullable.group({
-    // Um campo só na tela; a API guarda `nome` e `sobrenome` (`separarNome`).
     nomeCompleto: ['', [Validators.required, nomeCompletoValidator]],
     telefone: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
@@ -327,15 +326,14 @@ export class Usuarios implements OnInit {
 
   /** "Ana Souza", "Ana" ou o e-mail — o rótulo da conta na lista. */
   protected nomeCompleto(u: UsuarioAdmin): string {
-    return [u.nome, u.sobrenome].filter((parte) => parte?.trim()).join(' ') || u.email;
+    return u.nome_completo?.trim() || u.email;
   }
 
   protected iniciais(u: UsuarioAdmin): string {
-    const n = u.nome?.trim();
-    const s = u.sobrenome?.trim();
-    if (n && s) return (n[0] + s[0]).toUpperCase();
-    if (n) return n[0].toUpperCase();
-    return u.email[0].toUpperCase();
+    const palavras = u.nome_completo?.trim().split(/\s+/).filter(Boolean) ?? [];
+    if (!palavras.length) return u.email[0].toUpperCase();
+    const ultima = palavras.length > 1 ? palavras[palavras.length - 1][0] : '';
+    return (palavras[0][0] + ultima).toUpperCase();
   }
 
   protected getAvatar(id: string): string {
@@ -405,7 +403,7 @@ export class Usuarios implements OnInit {
     this.formNovo.controls.password.setValidators([Validators.minLength(MIN_PASSWORD_LENGTH)]);
     this.formNovo.controls.password.updateValueAndValidity();
     this.formNovo.reset({
-      nomeCompleto: [u.nome, u.sobrenome].filter((parte) => parte?.trim()).join(' '),
+      nomeCompleto: u.nome_completo ?? '',
       // A máscara só formata o que se digita: o valor salvo entra já formatado.
       telefone: mascararValorSalvo('telefone', u.telefone ?? ''),
       email: u.email,
@@ -427,8 +425,8 @@ export class Usuarios implements OnInit {
   private alteracaoDe(alvo: UsuarioAdmin): AlteracaoUsuario {
     const { nomeCompleto, telefone, password, perfil } = this.formNovo.getRawValue();
     const alteracao: AlteracaoUsuario = {};
-    const texto = { ...separarNome(nomeCompleto), telefone } as const;
-    for (const campo of ['nome', 'sobrenome', 'telefone'] as const) {
+    const texto = { nome_completo: nomeCompleto, telefone } as const;
+    for (const campo of ['nome_completo', 'telefone'] as const) {
       const novo = texto[campo].trim();
       const atual = alvo[campo] ?? '';
       // O telefone abre formatado: só formatar não é mudança.
@@ -494,7 +492,7 @@ export class Usuarios implements OnInit {
       const dados: NovoUsuario = {
         email,
         password,
-        ...separarNome(nomeCompleto),
+        nome_completo: nomeCompleto.trim(),
         telefone,
         ...flagsDoPapel(perfil),
       };

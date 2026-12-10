@@ -8,7 +8,7 @@ import { papelDaConta } from './auth';
 
 /**
  * Uma conta na visão do administrador: o `UserRead` da API mais `role`.
- * `nome/sobrenome/telefone` chegam da API real desde `eb66f85`.
+ * `nome_completo/telefone` chegam da API real desde `eb66f85`.
  */
 export interface UsuarioAdmin extends UserRead {
   role?: Role;
@@ -21,8 +21,7 @@ export interface UsuarioAdmin extends UserRead {
  * As quatro flags de perfil vão juntas e com exatamente uma verdadeira.
  */
 export interface AlteracaoUsuario {
-  nome?: string;
-  sobrenome?: string;
+  nome_completo?: string;
   telefone?: string;
   password?: string;
   is_active?: boolean;
@@ -44,8 +43,7 @@ export interface FlagsDePerfil {
 export interface NovoUsuario extends FlagsDePerfil {
   email: string;
   password: string;
-  nome: string;
-  sobrenome: string;
+  nome_completo: string;
   telefone: string;
 }
 

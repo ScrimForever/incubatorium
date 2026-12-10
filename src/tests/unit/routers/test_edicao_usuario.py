@@ -21,35 +21,36 @@ async def test_nao_admin_recebe_403(perfil, criar_usuario, cliente_api, async_db
     alvo = await criar_usuario("colaborador", "alvo@example.com")
     cliente = await cliente_api([router], solicitante)
 
-    resposta = await cliente.patch(f"/usuarios/{alvo.email}", json={"nome": "X"})
+    resposta = await cliente.patch(
+        f"/usuarios/{alvo.email}", json={"nome_completo": "X Y"}
+    )
 
     assert resposta.status_code == 403
-    assert (await _buscar(async_db, alvo.email)).nome is None
+    assert (await _buscar(async_db, alvo.email)).nome_completo is None
 
 
 @pytest.mark.asyncio
 async def test_admin_edita_apenas_campos_enviados(criar_usuario, cliente_api, async_db):
     admin = await criar_usuario("admin")
     alvo = await criar_usuario("colaborador", "alvo@example.com")
-    alvo.sobrenome = "Silva"
+    alvo.nome_completo = "Ana Silva"
     await async_db.commit()
     cliente = await cliente_api([router], admin)
 
     resposta = await cliente.patch(
         "/usuarios/alvo@example.com",
-        json={"nome": "Ana", "telefone": "+55 11 988887777", "is_active": False},
+        json={"telefone": "+55 11 988887777", "is_active": False},
     )
 
     assert resposta.status_code == 200
     corpo = resposta.json()
-    assert corpo["nome"] == "Ana"
-    assert corpo["sobrenome"] == "Silva"
+    assert corpo["nome_completo"] == "Ana Silva"
     assert corpo["telefone"] == "+55 11 988887777"
     assert corpo["is_active"] is False
     assert corpo["is_colaborador"] is True
     assert "hashed_password" not in corpo and "codigo_ativacao" not in corpo
     salvo = await _buscar(async_db, "alvo@example.com")
-    assert (salvo.nome, salvo.sobrenome, salvo.is_active) == ("Ana", "Silva", False)
+    assert (salvo.nome_completo, salvo.is_active) == ("Ana Silva", False)
 
 
 @pytest.mark.asyncio

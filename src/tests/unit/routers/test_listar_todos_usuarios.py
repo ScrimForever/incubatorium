@@ -23,7 +23,7 @@ async def test_admin_lista_todos_os_perfis_ordenados_por_email(
     await criar_usuario("consultor", "b-consultor@example.com")
     await criar_usuario("colaborador", "c-colab@example.com")
     incubado = await criar_usuario("incubado", "a-incubado@example.com")
-    incubado.nome = "Ana"
+    incubado.nome_completo = "Ana"
     incubado.situacao_incubacao = SituacaoIncubacao.ativo
     await async_db.commit()
     cliente = await cliente_api([router], admin)
@@ -40,7 +40,7 @@ async def test_admin_lista_todos_os_perfis_ordenados_por_email(
     ]
     primeiro = corpo[0]
     assert primeiro["is_incubado"] is True
-    assert primeiro["nome"] == "Ana"
+    assert primeiro["nome_completo"] == "Ana"
     assert primeiro["situacao_incubacao"] == SituacaoIncubacao.ativo.value
     for campo in ("id", "is_active", "telefone", "situacao_alterada_em"):
         assert campo in primeiro

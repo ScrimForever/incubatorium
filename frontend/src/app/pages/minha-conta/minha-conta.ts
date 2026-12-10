@@ -48,7 +48,7 @@ export class MinhaConta implements OnInit {
   protected readonly dadosPessoais = computed(() => {
     const user = this.user();
     return {
-      nome: [user?.nome, user?.sobrenome].filter((parte) => parte?.trim()).join(' '),
+      nome: user?.nome_completo?.trim() ?? '',
       telefone: mascararValorSalvo('telefone', user?.telefone ?? ''),
     };
   });

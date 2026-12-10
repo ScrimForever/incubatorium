@@ -86,8 +86,7 @@ describe('Registro', () => {
     expect(req.request.body).toEqual({
       email: 'novo@teccampos.com',
       password: '12345678',
-      nome: 'Ana',
-      sobrenome: 'Maria Souza',
+      nome_completo: 'Ana Maria Souza',
       telefone: '(22) 99999-0000',
     });
     req.flush(

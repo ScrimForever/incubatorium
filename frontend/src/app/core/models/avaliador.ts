@@ -6,8 +6,7 @@
 export interface Avaliador {
   id: string;
   email: string;
-  nome: string | null;
-  sobrenome: string | null;
+  nome_completo: string | null;
   telefone: string | null;
   is_consultor: boolean;
 }
