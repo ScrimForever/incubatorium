@@ -73,7 +73,7 @@ export class ImprimirPlano implements AfterViewInit {
   protected readonly baixando = signal<string | null>(null);
   protected readonly erro = signal('');
 
-  protected readonly negocio = computed(() => this.json()['1']?.nome_negocio || 'Negócio sem nome');
+  protected readonly negocio = computed(() => this.json()['1']?.nome_negocio || 'Empresa sem nome');
   protected readonly proponente = computed(
     () => this.json()['1']?.nome_proponente || 'Proponente não informado',
   );

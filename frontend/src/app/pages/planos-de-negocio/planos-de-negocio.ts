@@ -53,12 +53,12 @@ const FILTROS: readonly { valor: StatusQuestionario | 'todos'; rotulo: string }[
   ),
 ];
 
+import { noPeriodo } from '../../shared/data-hora';
 @Component({
   selector: 'app-planos-de-negocio',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Painel, Icone, RouterLink, DesignarAvaliadoresModal, Paginacao, ReactiveFormsModule],
   templateUrl: './planos-de-negocio.html',
-  styleUrl: './planos-de-negocio.scss',
 })
 export class PlanosDeNegocio implements OnInit {
   private readonly fb = inject(FormBuilder);
@@ -77,6 +77,13 @@ export class PlanosDeNegocio implements OnInit {
   protected readonly filtros = FILTROS;
   protected readonly planoSelecionado = signal<string | null>(null);
   protected readonly busca = this.fb.nonNullable.control('');
+  /** Período pela data de atualização do plano (`aaaa-mm-dd`, vazio = sem limite). */
+  protected readonly desde = signal('');
+  protected readonly ate = signal('');
+  /** Há filtro aplicado: a barra ganha o fundo verde e o Limpar aparece. */
+  protected readonly filtrado = computed(
+    () => !!(this.termo().trim() || this.desde() || this.ate()),
+  );
   private readonly termo = signal('');
 
   private readonly resumos = signal<PlanoResumo[]>([]);
@@ -106,6 +113,9 @@ export class PlanosDeNegocio implements OnInit {
     return [...this.resumos()]
       .filter((plano) => filtro === 'todos' || plano.status_questionario === filtro)
       .filter((plano) => !termo || alvoDaBusca(plano).includes(termo))
+      .filter((plano) =>
+        noPeriodo(plano.atualizado_em ?? plano.criado_em, this.desde(), this.ate()),
+      )
       .sort((a, b) => quando(b) - quando(a))
       .map((plano) => ({
         ...plano,
@@ -116,7 +126,7 @@ export class PlanosDeNegocio implements OnInit {
         quando: dataLegivel(plano.atualizado_em ?? plano.criado_em),
         // Etapa 1 ainda vazia: a linha diz que falta o dado, e não um e-mail no
         // lugar do nome.
-        negocio: plano.nome_negocio || 'Negócio sem nome',
+        negocio: plano.nome_negocio || 'Empresa sem nome',
         proponente: plano.nome_proponente || plano.usuario_email,
       }));
   });
@@ -137,12 +147,27 @@ export class PlanosDeNegocio implements OnInit {
     this.pagina.set(Math.min(Math.max(1, n), this.totalPaginas()));
   }
 
-  ngOnInit(): void {
-    this.busca.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => {
-      this.termo.set(v);
-      this.pagina.set(1);
-    });
+  /** O que está nos campos de data, antes de Filtrar. */
+  protected readonly desdeCampo = this.fb.nonNullable.control('');
+  protected readonly ateCampo = this.fb.nonNullable.control('');
 
+  /** Aplica busca e período: no botão Filtrar ou no Enter, como na Auditoria. */
+  protected filtrar(evento?: Event): void {
+    evento?.preventDefault();
+    this.termo.set(this.busca.value);
+    this.desde.set(this.desdeCampo.value);
+    this.ate.set(this.ateCampo.value);
+    this.pagina.set(1);
+  }
+
+  protected limparFiltros(): void {
+    this.busca.setValue('');
+    this.desdeCampo.setValue('');
+    this.ateCampo.setValue('');
+    this.filtrar();
+  }
+
+  ngOnInit(): void {
     this.auth
       .me()
       .pipe(takeUntilDestroyed(this.destroyRef))

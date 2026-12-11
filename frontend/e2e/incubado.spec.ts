@@ -58,6 +58,8 @@ test('preenche as nove etapas, anexa, baixa e apaga arquivo, e envia para análi
   await page.getByPlaceholder('Insira o nome do negócio').fill('Negócio Completo PW');
   await page.locator('#setor_atuacao').fill('tecno');
   await page.getByRole('option', { name: 'Tecnologia da informação' }).click();
+  await page.locator('#forma_ingresso').fill('Startup');
+  await page.getByRole('option', { name: 'Startup Campos' }).click();
   await page.getByPlaceholder('00.000.000/0000-00').fill('11222333000181');
   await proximo(page, 'Canvas');
 
@@ -73,6 +75,7 @@ test('preenche as nove etapas, anexa, baixa e apaga arquivo, e envia para análi
   await page.getByRole('button', { name: 'Adicionar membro' }).click();
   const membro = page.getByRole('dialog');
   await membro.getByPlaceholder('Ex.: João Paulo Ferreira').fill('Membro PW');
+  await membro.getByLabel(/Titulação/).selectOption('graduacao');
   await membro.getByPlaceholder('Ex.: Engenharia de Produção').fill('Engenharia');
   await membro.getByPlaceholder('Ex.: joao.ferreira@teccampos.com').fill('membro.pw@teccampos.com');
   await membro.getByRole('button', { name: 'Adicionar' }).click();

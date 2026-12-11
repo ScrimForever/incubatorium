@@ -71,6 +71,8 @@ test('cadastro público: nome completo e telefone chegam à API e travam na etap
 
     await page.getByPlaceholder('Insira o nome do negócio').fill('Negócio do Cadastro');
     await page.locator('#setor_atuacao').fill('Serviços');
+    await page.locator('#forma_ingresso').fill('Startup');
+    await page.getByRole('option', { name: 'Startup Campos' }).click();
     const salvou = page.waitForResponse(
       (r) => r.url().endsWith('/api/questionario') && r.request().method() === 'PUT',
     );

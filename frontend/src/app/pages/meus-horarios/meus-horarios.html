@@ -1,22 +1,17 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Meus horários">
-    <div class="horarios-titulo">
-      <div class="horarios-titulo-texto">
-        <a
-          class="horarios-novo"
-          [routerLink]="abrirAgendaRota"
-          aria-label="Abrir agenda"
-          title="Abrir agenda"
-          data-tour="novo"
-        >
-          +
-        </a>
+    <div class="pagina-topo">
+      <div>
         <h1>Meus horários</h1>
+        <p class="painel-subtitulo">
+          Os dias em que você atende, de hoje em diante. Abra um dia para ver as faixas e quem
+          reservou.
+        </p>
+      </div>
+      <div class="pagina-acoes">
+        <a class="btn btn--azul" [routerLink]="abrirAgendaRota" data-tour="novo">+ Abrir agenda</a>
       </div>
     </div>
-    <p class="painel-subtitulo">
-      Os dias em que você atende, de hoje em diante. Abra um dia para ver as faixas e quem reservou.
-    </p>
 
     @if (mensagemErro()) {
       <div class="error-message horarios-aviso" role="alert">

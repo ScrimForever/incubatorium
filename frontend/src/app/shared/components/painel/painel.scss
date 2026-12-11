@@ -126,6 +126,11 @@
   margin: 0 auto;
 }
 
+.painel-conteudo--largo {
+  max-width: none;
+  padding-bottom: 24px;
+}
+
 .painel-veu {
   display: none;
 }

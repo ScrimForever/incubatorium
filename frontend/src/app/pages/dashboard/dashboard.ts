@@ -9,9 +9,15 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DomSanitizer } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 
-import { APP_ROUTES, ROLE_LABEL, entradaDe } from '../../core/constants/app-constants';
+import {
+  APP_ROUTES,
+  MONITORAMENTO_POWERBI_URL,
+  ROLE_LABEL,
+  entradaDe,
+} from '../../core/constants/app-constants';
 import { Role, SessionUser } from '../../core/models/auth';
 import { Auth } from '../../core/services/auth';
 import { Icone } from '../../shared/components/icone/icone';
@@ -44,6 +50,12 @@ export class Dashboard implements OnInit {
   readonly role = input('');
 
   protected readonly user = signal<SessionUser | null>(null);
+
+  /** Painel Power BI do monitoramento (veio da tela Monitoramento): só a coordenação. */
+  protected readonly ehAdmin = computed(() => this.user()?.role === 'admin');
+  // URL fixa, escrita no código: confiar nela é seguro, e o iframe exige.
+  protected readonly powerBiSeguro =
+    inject(DomSanitizer).bypassSecurityTrustResourceUrl(MONITORAMENTO_POWERBI_URL);
 
   protected readonly roleLabel = computed(() => {
     const user = this.user();

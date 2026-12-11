@@ -1,0 +1,355 @@
+/* Wizard do monitoramento. Trilha, progresso, rodapé e escala de nota são os
+   globais do questionário; aqui só o que as perguntas de escolha pedem. */
+
+.quest--painel {
+  --quest-pad-x: 0px;
+  --quest-pad-y: 0px;
+}
+
+.mon-previa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.mon-cartao {
+  margin-bottom: 20px;
+}
+
+.mon-intro,
+.mon-aviso {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+.mon-aviso {
+  padding: 8px 12px;
+  border-left: 2px solid color-mix(in srgb, var(--sucesso-texto) 35%, transparent);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--fundo-app) 60%, white);
+  font-size: 13px;
+}
+
+.mon-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 4px 24px;
+  align-items: start;
+}
+
+.mon-largo {
+  grid-column: 1 / -1;
+}
+
+.mon-escolha {
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+.mon-escolha legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.mon-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mon-opcao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mon-opcao:hover {
+  background: var(--fundo-app);
+}
+
+.mon-opcao input {
+  flex: none;
+  margin-top: 0;
+  accent-color: var(--azul);
+}
+
+.mon-opcao--marcada {
+  border-color: var(--azul);
+  background: color-mix(in srgb, var(--azul) 6%, white);
+}
+
+.form-group .mon-opcao .mon-outro {
+  flex: 1 1 160px;
+  min-width: 140px;
+  margin: -4px 0;
+  padding: 4px 8px;
+  border: none;
+  border-bottom: 1px solid var(--borda-input);
+  border-radius: 0;
+  font: inherit;
+  background: transparent;
+}
+
+.form-group .mon-opcao .mon-outro,
+.form-group .mon-opcao .mon-outro:focus {
+  /* Sem o anel de foco global: dentro da opção ele virava uma segunda moldura. */
+  box-shadow: none;
+  transition: border-color 0.2s;
+}
+
+.form-group .mon-opcao .mon-outro:focus {
+  outline: none;
+  border-bottom-color: var(--azul);
+}
+
+.mon-opcao:has(.mon-outro) {
+  flex: 1 1 260px;
+  align-items: center;
+}
+
+.mon-invalido .mon-opcao {
+  border-color: var(--erro-texto);
+}
+
+.mon-select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--borda-input);
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+}
+
+.mon-ajuda {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.mon-nota {
+  margin: 4px 0 20px;
+}
+
+/* Seis notas (0 a 5) em vez das cinco do plano, mais baixas que as do plano. */
+.mon-valores {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.mon-valores .aval-valor {
+  min-height: 38px;
+  padding: 6px 8px;
+}
+
+.mon-nota-0,
+.mon-nota-1 {
+  --nota-forte: var(--nota-1-forte);
+  --nota-fundo: var(--nota-1-fundo);
+  --nota-borda: var(--nota-1-borda);
+}
+
+@for $n from 2 through 5 {
+  .mon-nota-#{$n} {
+    --nota-forte: var(--nota-#{$n}-forte);
+    --nota-fundo: var(--nota-#{$n}-fundo);
+    --nota-borda: var(--nota-#{$n}-borda);
+  }
+}
+
+/* O `.form-group` global estica todo input e label; aqui a opção é uma linha. */
+.form-group .mon-opcao {
+  display: flex;
+  margin: 0;
+  font-weight: 400;
+  color: var(--texto);
+}
+
+.form-group .mon-opcao input[type='radio'],
+.form-group .mon-opcao input[type='checkbox'] {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Dados que o sistema já tem: em leitura, no topo da primeira etapa. */
+.mon-conhecidos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 24px;
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--fundo-app);
+}
+
+.mon-conhecidos dt {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.mon-conhecidos dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.mon-municipio {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(200px, 1fr) minmax(220px, 1.4fr);
+  gap: 12px 20px;
+  align-items: end;
+}
+
+.form-group .mon-sublabel {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.mon-cep-linha {
+  display: flex;
+  gap: 8px;
+}
+
+.mon-cep-linha input {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .mon-municipio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Texto curto e valor ocupam a linha toda pelo rótulo, não pelo campo. */
+.form-group.mon-largo > input[type='text'] {
+  max-width: 480px;
+}
+
+.mon-grade .rotulo,
+.mon-grade label {
+  text-wrap: balance;
+}
+
+/* O que o "Sim" abre: logo abaixo da pergunta, recuado e em colunas. */
+.mon-dependentes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0 20px;
+  margin: -6px 0 14px;
+  padding: 12px 16px 0;
+  border-radius: 8px;
+  background: var(--fundo-app);
+}
+
+.mon-dependentes .form-group {
+  margin-bottom: 12px;
+}
+
+.mon-dependente--largo {
+  grid-column: 1 / -1;
+}
+
+/* Formulário longo: menos ar entre as perguntas do que nas telas de entrada. */
+.mon-grade .form-group {
+  margin-bottom: 14px;
+}
+
+/* Campo curto aberto pelo "Sim", na mesma linha das opções. */
+.form-group .mon-inline {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.form-group .mon-inline input {
+  flex: none;
+  width: 200px;
+  height: 32px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+/* Listas na altura dos cards de opção, não na das telas de entrada. */
+.mon-grade select {
+  height: 36px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+/* Valor sozinho na linha: mesmo tamanho do valor aberto pelo "Sim". */
+.form-group input.mon-valor {
+  width: 200px;
+  height: 32px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+/* Opções longas (TRL): uma por linha, o texto quebra e a bolinha fica no topo. */
+.mon-opcoes--lista {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.mon-opcoes--lista .mon-opcao {
+  max-width: 100%;
+  align-items: flex-start;
+  white-space: normal;
+  text-wrap: wrap;
+}
+
+.form-group .mon-opcoes--lista .mon-opcao input[type='radio'] {
+  margin-top: 2px;
+}
+
+/* As notas de 0 a 5 são botões: a mão avisa que dá para clicar. */
+.mon-valores .aval-valor:not(:disabled) {
+  cursor: pointer;
+}
+
+/* Aba ainda travada: o cadeado e o título já explicam; o cursor de proibido
+   parecia defeito ao passar o mouse pela trilha. */
+.quest-passo:disabled {
+  cursor: default;
+}
+
+/* A casca `.quest--painel` vem da tela do plano, onde a nota dos avaliadores é
+   só leitura para a coordenação (cursor de proibido, regra global). Aqui a nota
+   é do próprio formulário: cursor normal, e a mão nos botões. */
+.quest--painel .mon-nota,
+.quest--painel .mon-nota * {
+  cursor: default;
+}
+
+.quest--painel .mon-nota .aval-valor:not(:disabled) {
+  cursor: pointer;
+}
+
+.mon-aviso--alerta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-left-color: #d97706;
+  background: #fffbeb;
+  color: #92400e;
+}

@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import { MONITORAMENTO_POWERBI_URL } from '../../core/constants/app-constants';
 import { errorInterceptor } from '../../core/interceptors/error-interceptor';
 import { UserRead } from '../../core/models/auth';
 import { Dashboard } from './dashboard';
@@ -89,5 +90,19 @@ describe('Dashboard', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Administrador');
     expect(navegou).not.toHaveBeenCalled();
+  });
+
+  it('a visão geral do admin é só o painel Power BI', () => {
+    carregar('admin', { ...COMUM, is_incubado: false, is_admin: true });
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('iframe')?.getAttribute('src')).toBe(MONITORAMENTO_POWERBI_URL);
+    expect(el.querySelector('.dash-cartoes')).toBeNull();
+  });
+
+  it('quem não é admin não vê o Power BI', () => {
+    carregar('incubado');
+
+    expect(fixture.nativeElement.querySelector('iframe')).toBeNull();
   });
 });

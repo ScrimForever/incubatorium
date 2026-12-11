@@ -1,22 +1,16 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Usuários">
-    <div class="horarios-titulo">
-      <div class="horarios-titulo-texto">
-        <button
-          type="button"
-          class="horarios-novo"
-          aria-label="Novo usuário"
-          title="Novo usuário"
-          (click)="abrirNovo()"
-        >
-          +
-        </button>
+    <div class="pagina-topo">
+      <div>
         <h1>Usuários</h1>
+        <p class="painel-subtitulo">
+          Escolha uma conta na lista para definir o papel e a situação dela.
+        </p>
+      </div>
+      <div class="pagina-acoes">
+        <button type="button" class="btn btn--azul" (click)="abrirNovo()">+ Novo usuário</button>
       </div>
     </div>
-    <p class="painel-subtitulo">
-      Escolha uma conta na lista para definir o papel e a situação dela.
-    </p>
 
     @if (mensagemErro()) {
       <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>
@@ -36,8 +30,27 @@
     }
 
     @if (!semEndpoint()) {
-      <div class="lista-barra">
-        <div class="form-group lista-busca">
+      <div class="filtros" role="group" aria-label="Filtrar por papel">
+        @for (opcao of filtros; track opcao) {
+          <button
+            type="button"
+            class="filtro"
+            [class.filtro--ativo]="filtro() === opcao"
+            [attr.aria-pressed]="filtro() === opcao"
+            (click)="trocarFiltro(opcao)"
+          >
+            {{ rotuloFiltro[opcao] }}
+          </button>
+        }
+      </div>
+
+      <form
+        class="busca-barra"
+        [class.busca-barra--ativa]="filtrado()"
+        role="search"
+        (submit)="filtrar($event)"
+      >
+        <div class="form-group busca-campo">
           <label for="busca-usuario" class="apenas-leitor-tela">Buscar por nome ou e-mail</label>
           <input
             id="busca-usuario"
@@ -46,20 +59,15 @@
             placeholder="Buscar por nome ou e-mail"
           />
         </div>
-        <div class="filtros" role="group" aria-label="Filtrar por papel">
-          @for (opcao of filtros; track opcao) {
-            <button
-              type="button"
-              class="filtro"
-              [class.filtro--ativo]="filtro() === opcao"
-              [attr.aria-pressed]="filtro() === opcao"
-              (click)="trocarFiltro(opcao)"
-            >
-              {{ rotuloFiltro[opcao] }}
+        <div class="busca-acoes">
+          @if (filtrado()) {
+            <button type="button" class="btn btn--secundario" (click)="limparFiltros()">
+              Limpar
             </button>
           }
+          <button type="submit" class="btn btn--azul">Filtrar</button>
         </div>
-      </div>
+      </form>
 
       @if (carregando()) {
         <p class="lista-aviso" role="status">Carregando contas...</p>
@@ -206,82 +214,84 @@
           <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroNovo() }}</div>
         }
 
-        <!-- Campos do formulário -->
-        <div class="form-group">
-          <label for="novo-nome">Nome completo</label>
-          <input
-            id="novo-nome"
-            type="text"
-            [formControl]="formNovo.controls.nomeCompleto"
-            autocomplete="name"
-          />
-          @if (formNovo.controls.nomeCompleto.invalid && formNovo.controls.nomeCompleto.touched) {
-            <span class="field-error">Informe nome e sobrenome.</span>
-          }
-        </div>
-
-        <div class="form-group">
-          <label for="novo-telefone">Telefone</label>
-          <input
-            id="novo-telefone"
-            type="tel"
-            [formControl]="formNovo.controls.telefone"
-            [appMascara]="'telefone'"
-            placeholder="(##) #####-####"
-            autocomplete="tel"
-          />
-          @if (formNovo.controls.telefone.invalid && formNovo.controls.telefone.touched) {
-            <span class="field-error">Telefone é obrigatório.</span>
-          }
-        </div>
-
-        <div class="form-group">
-          <label for="novo-email">E-mail</label>
-          <input
-            id="novo-email"
-            type="email"
-            [formControl]="formNovo.controls.email"
-            autocomplete="email"
-          />
-          @if (
-            formNovo.controls.email.touched || formNovo.controls.email.errors?.['email-duplicado']
-          ) {
-            @if (formNovo.controls.email.hasError('required')) {
-              <span class="field-error">E-mail é obrigatório.</span>
-            } @else if (formNovo.controls.email.hasError('email')) {
-              <span class="field-error">E-mail inválido.</span>
-            } @else if (formNovo.controls.email.hasError('email-duplicado')) {
-              <span class="field-error">Este e-mail já está em uso.</span>
-            }
-          }
-        </div>
-
-        <div class="form-group">
-          <label for="novo-senha">
-            Senha
-            @if (editandoUsuario()) {
-              <span class="usuarios-campo-opcional">(em branco para não alterar)</span>
-            }
-          </label>
-          <div class="input-senha">
+        <!-- Campos do formulário: duas colunas, alinhadas -->
+        <div class="usuarios-campos">
+          <div class="form-group">
+            <label for="novo-nome">Nome completo</label>
             <input
-              id="novo-senha"
-              [type]="mostrarSenha() ? 'text' : 'password'"
-              [formControl]="formNovo.controls.password"
-              autocomplete="new-password"
+              id="novo-nome"
+              type="text"
+              [formControl]="formNovo.controls.nomeCompleto"
+              autocomplete="name"
             />
-            <app-toggle-senha
-              [visible]="mostrarSenha()"
-              (toggled)="mostrarSenha.set(!mostrarSenha())"
-            />
-          </div>
-          @if (formNovo.controls.password.touched) {
-            @if (formNovo.controls.password.hasError('required')) {
-              <span class="field-error">Senha é obrigatória.</span>
-            } @else if (formNovo.controls.password.hasError('minlength')) {
-              <span class="field-error">Mínimo de 8 caracteres.</span>
+            @if (formNovo.controls.nomeCompleto.invalid && formNovo.controls.nomeCompleto.touched) {
+              <span class="field-error">Informe nome e sobrenome.</span>
             }
-          }
+          </div>
+
+          <div class="form-group">
+            <label for="novo-telefone">Telefone</label>
+            <input
+              id="novo-telefone"
+              type="tel"
+              [formControl]="formNovo.controls.telefone"
+              [appMascara]="'telefone'"
+              placeholder="(##) #####-####"
+              autocomplete="tel"
+            />
+            @if (formNovo.controls.telefone.invalid && formNovo.controls.telefone.touched) {
+              <span class="field-error">Telefone é obrigatório.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="novo-email">E-mail</label>
+            <input
+              id="novo-email"
+              type="email"
+              [formControl]="formNovo.controls.email"
+              autocomplete="email"
+            />
+            @if (
+              formNovo.controls.email.touched || formNovo.controls.email.errors?.['email-duplicado']
+            ) {
+              @if (formNovo.controls.email.hasError('required')) {
+                <span class="field-error">E-mail é obrigatório.</span>
+              } @else if (formNovo.controls.email.hasError('email')) {
+                <span class="field-error">E-mail inválido.</span>
+              } @else if (formNovo.controls.email.hasError('email-duplicado')) {
+                <span class="field-error">Este e-mail já está em uso.</span>
+              }
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="novo-senha">
+              Senha
+              @if (editandoUsuario()) {
+                <span class="usuarios-campo-opcional">(informe se quiser alterar)</span>
+              }
+            </label>
+            <div class="input-senha">
+              <input
+                id="novo-senha"
+                [type]="mostrarSenha() ? 'text' : 'password'"
+                [formControl]="formNovo.controls.password"
+                autocomplete="new-password"
+              />
+              <app-toggle-senha
+                [visible]="mostrarSenha()"
+                (toggled)="mostrarSenha.set(!mostrarSenha())"
+              />
+            </div>
+            @if (formNovo.controls.password.touched) {
+              @if (formNovo.controls.password.hasError('required')) {
+                <span class="field-error">Senha é obrigatória.</span>
+              } @else if (formNovo.controls.password.hasError('minlength')) {
+                <span class="field-error">Mínimo de 8 caracteres.</span>
+              }
+            }
+          </div>
         </div>
 
         <!-- Perfil: na criação e na edição. A própria conta não troca de papel

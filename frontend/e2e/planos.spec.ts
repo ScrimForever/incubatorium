@@ -114,7 +114,8 @@ test('consultor não vê abas de situação; admin não vê plano de quem não �
 
   await entrar(page, 'admin');
   await page.goto('/planos-de-negocio');
-  await page.getByPlaceholder('Buscar por negócio, proponente ou e-mail').fill(massa.consultor);
+  await page.getByPlaceholder('Buscar por empresa, proponente ou e-mail').fill(massa.consultor);
+  await page.getByRole('button', { name: 'Filtrar' }).click();
   await expect(page.getByText('Nenhum plano', { exact: false })).toBeVisible();
 });
 
@@ -173,6 +174,8 @@ test.describe('incubado com conta nova', () => {
     await page.getByPlaceholder('Insira o nome do negócio').fill('Negocio E2E');
     await page.locator('#setor_atuacao').fill('tecno');
     await page.getByRole('option', { name: 'Tecnologia da informação' }).click();
+    await page.locator('#forma_ingresso').fill('Startup');
+    await page.getByRole('option', { name: 'Startup Campos' }).click();
     const salvou = page.waitForResponse(
       (r) => r.url().endsWith('/api/questionario') && r.request().method() === 'PUT',
     );

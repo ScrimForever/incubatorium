@@ -1,4 +1,6 @@
-import { NumeroEtapa } from '../../core/models/questionario';
+import { NumeroEtapa, ROTULO_TITULACAO, Titulacao } from '../../core/models/questionario';
+
+export { ROTULO_TITULACAO };
 
 /** Um campo de texto longo dentro de uma etapa. */
 export interface CampoTexto {
@@ -254,6 +256,12 @@ export const SETORES: readonly string[] = [
   'Turismo e eventos',
 ];
 
+/** Titulação do membro (etapa 4), na ordem do monitoramento semestral. */
+export const TITULACOES = (Object.keys(ROTULO_TITULACAO) as Titulacao[]).map((valor) => ({
+  valor,
+  rotulo: ROTULO_TITULACAO[valor],
+}));
+
 /**
  * Formações sugeridas no cadastro de membro da equipe (etapa 4). Também são só
  * sugestões: o membro grava o texto do campo.
@@ -294,6 +302,9 @@ export const FORMACOES: readonly string[] = [
  * que vêm do cadastro: o dono com nome na conta os vê travados, não digita.
  * `opcoes` liga as sugestões sob o campo, que continua aceitando texto livre.
  */
+/** Formas de ingresso — as mesmas opções do monitoramento semestral. */
+export const FORMAS_INGRESSO = ['Dr. Empreendedor', 'Startup Campos', 'Manifestação espontânea'];
+
 export const CAMPOS_ETAPA_1 = [
   {
     nome: 'nome_proponente',
@@ -318,7 +329,7 @@ export const CAMPOS_ETAPA_1 = [
   },
   {
     nome: 'nome_negocio',
-    rotulo: 'Nome do negócio',
+    rotulo: 'Nome da empresa',
     placeholder: 'Insira o nome do negócio',
     obrigatorio: true,
     erro: 'Informe o nome do negócio.',
@@ -335,6 +346,17 @@ export const CAMPOS_ETAPA_1 = [
     mascara: null,
     daConta: false,
     opcoes: SETORES,
+  },
+  // Lista de sugestões com texto livre: outra forma de ingresso cabe aqui também.
+  {
+    nome: 'forma_ingresso',
+    rotulo: 'Forma de ingresso',
+    placeholder: 'Como entrou na incubação',
+    obrigatorio: true,
+    erro: 'Informe a forma de ingresso.',
+    mascara: null,
+    daConta: false,
+    opcoes: FORMAS_INGRESSO,
   },
   // O CNPJ é opcional: há negócio sem CNPJ ainda.
   {

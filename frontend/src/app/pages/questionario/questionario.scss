@@ -480,3 +480,9 @@
   color: var(--erro-texto);
   border-color: var(--erro-texto);
 }
+
+/* Título e ações no topo padrão; a situação do plano vem logo embaixo. */
+.pagina-topo {
+  align-items: center;
+  margin-bottom: 6px;
+}

@@ -26,7 +26,11 @@
           </div>
           <dl class="membro-dados">
             <div>
-              <dt>Formação acadêmica</dt>
+              <dt>Titulação</dt>
+              <dd>{{ membro.titulacao ? rotuloTitulacao[membro.titulacao] : 'Não informada' }}</dd>
+            </div>
+            <div>
+              <dt>Formação</dt>
               <dd>{{ membro.formacao_academica }}</dd>
             </div>
             <div>

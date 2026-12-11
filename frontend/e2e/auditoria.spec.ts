@@ -23,7 +23,7 @@ test('admin vê o login recusado na auditoria, filtrado por e-mail e evento', as
   await page.getByLabel('E-mail').fill(email);
   await page.getByRole('button', { name: 'Filtrar' }).click();
 
-  const linha = page.locator('.lista-item', { hasText: email });
+  const linha = page.locator('.tabela tbody tr', { hasText: email });
   await expect(linha).toHaveCount(1);
   await expect(linha).toContainText('Login recusado');
   await expect(linha).toContainText('e-mail ou senha errados');

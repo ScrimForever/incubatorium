@@ -11,7 +11,7 @@ export interface PlanoResumo {
   atualizado_em?: string | null;
   /**
    * Nome do proponente e do negócio, tirados de `json_questionario["1"]`. Vazios
-   * enquanto o incubado não preencheu a etapa 1 — a tela diz "Negócio sem nome".
+   * enquanto o incubado não preencheu a etapa 1 — a tela diz "Empresa sem nome".
    */
   nome_proponente?: string;
   nome_negocio?: string;

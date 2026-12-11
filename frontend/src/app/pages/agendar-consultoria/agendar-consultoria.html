@@ -1,10 +1,14 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Consultorias">
-    <h1>Consultorias</h1>
-    <p class="painel-subtitulo">
-      Reserve uma conversa com um consultor nos horários que ele abriu. A reserva já confirma o
-      horário.
-    </p>
+    <div class="pagina-topo">
+      <div>
+        <h1>Consultorias</h1>
+        <p class="painel-subtitulo">
+          Reserve uma conversa com um consultor nos horários que ele abriu. A reserva já confirma o
+          horário.
+        </p>
+      </div>
+    </div>
 
     @if (mensagemErro()) {
       <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>

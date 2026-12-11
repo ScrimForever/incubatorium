@@ -52,6 +52,7 @@ export function planoCompleto(nome: string): Json {
           email: 'membro.pw@teccampos.com',
           telefone: '(22) 99999-0000',
           experiencia: '5 anos',
+          titulacao: 'graduacao',
           formacao_academica: 'Engenharia',
         },
       ],

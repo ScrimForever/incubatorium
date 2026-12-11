@@ -4,50 +4,7 @@
   margin-top: 8px;
 }
 
-.horarios-titulo {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.horarios-titulo-texto {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.horarios-titulo .btn {
-  flex: none;
-}
-
 /* O + redondo de abrir agenda, antes do título: a ação principal da tela. */
-.horarios-novo {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--azul);
-  color: white;
-  font-size: 26px;
-  font-weight: 300;
-  line-height: 1;
-  text-decoration: none;
-  box-shadow: 0 4px 12px rgba(36, 105, 179, 0.35);
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
-}
-
-.horarios-novo:hover {
-  transform: scale(1.06);
-  box-shadow: 0 6px 16px rgba(36, 105, 179, 0.45);
-}
-
 .horarios-aviso {
   margin: 18px 0 0;
 }
@@ -186,8 +143,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .horarios-alternar app-icone,
-  .horarios-novo {
+  .horarios-alternar app-icone {
     transition: none;
   }
 }
