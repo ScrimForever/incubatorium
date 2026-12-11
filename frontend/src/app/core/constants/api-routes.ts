@@ -34,7 +34,7 @@ export const API_ROUTES = {
     me: '/users/me',
     /** Listagem de todos os usuários — `GET /usuarios/todos` (real desde 11/11/2026). */
     lista: '/usuarios/todos',
-    /** `PATCH /usuarios/{email}`: nome, sobrenome, telefone, senha, ativa e perfil. Só PATCH. */
+    /** `PATCH /usuarios/{email}`: nome completo, telefone, senha, ativa e perfil. Só PATCH. */
     porEmail: (email: string): string => `/usuarios/${encodeURIComponent(email)}`,
     /** `DELETE /users/{id}` (fastapi-users): exclusão, só superusuário. */
     porId: (id: string): string => `/users/${encodeURIComponent(id)}`,

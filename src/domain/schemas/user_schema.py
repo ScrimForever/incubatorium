@@ -11,8 +11,7 @@ class UserRead(schemas.BaseUser[uuid.UUID]):
     is_admin: bool | None = None
     is_consultor: bool | None = None
     is_colaborador: bool | None = None
-    nome: str | None = None
-    sobrenome: str | None = None
+    nome_completo: str | None = None
     telefone: str | None = None
 
 
@@ -32,8 +31,7 @@ class UsuarioCriar(schemas.BaseUserCreate):
     """
 
     password: str = ""
-    nome: str
-    sobrenome: str
+    nome_completo: str
     telefone: str
     is_admin: bool = False
     is_colaborador: bool = False
@@ -62,8 +60,7 @@ class UsuarioEditar(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    nome: str | None = None
-    sobrenome: str | None = None
+    nome_completo: str | None = None
     telefone: str | None = None
     password: str | None = None
     is_active: bool | None = None
@@ -94,8 +91,7 @@ class UsuarioEditar(BaseModel):
 class UserCreate(schemas.BaseUserCreate):
     model_config = ConfigDict(extra="ignore")
     is_incubado: bool | None = True
-    nome: str | None = None
-    sobrenome: str | None = None
+    nome_completo: str | None = None
     telefone: str | None = None
 
     @field_validator("is_incubado", mode="before")

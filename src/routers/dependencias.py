@@ -5,6 +5,7 @@ from src.infra.armazenamento import ArmazenamentoLocal
 from src.infra.db import get_async_session
 from src.repository.auditoria import AuditoriaRepository
 from src.repository.consultoria import ConsultoriaRepository
+from src.repository.monitoramento import MonitoramentoRepository
 from src.repository.questionario import QuestionarioRepository
 from src.repository.usuarios import UsuariosRepository
 from src.services.arquivos.arquivos_service import ArquivosService
@@ -14,6 +15,7 @@ from src.services.consultoria.avisos import EnviadorDeAvisos
 from src.services.consultoria.convites import ConvitesPorEmail
 from src.services.consultoria.reserva_service import ReservaService
 from src.services.email.setup import EmailSetup
+from src.services.monitoramento.monitoramento_service import MonitoramentoService
 from src.services.questionario.plano_pdf_service import PlanoPdfService
 from src.services.questionario.questionario_service import QuestionarioService
 from src.services.questionario.selecao_avaliadores_service import (
@@ -27,6 +29,12 @@ def get_questionario_service(
     db: AsyncSession = Depends(get_async_session),
 ) -> QuestionarioService:
     return QuestionarioService(QuestionarioRepository(db))
+
+
+def get_monitoramento_service(
+    db: AsyncSession = Depends(get_async_session),
+) -> MonitoramentoService:
+    return MonitoramentoService(MonitoramentoRepository(db))
 
 
 def get_plano_pdf_service(

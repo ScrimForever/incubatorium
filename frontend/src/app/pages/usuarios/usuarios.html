@@ -72,68 +72,49 @@
       @if (carregando()) {
         <p class="lista-aviso" role="status">Carregando contas...</p>
       } @else if (lista().length) {
-        <div class="cartao tabela-cartao">
-          <table class="tabela">
-            <caption class="apenas-leitor-tela">
-              Contas do sistema
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Nome</th>
-                <th scope="col">E-mail</th>
-                <th scope="col">Perfil</th>
-                <th scope="col">Situação</th>
-                <th scope="col" class="tabela-acao">Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (usuario of listaPaginada(); track usuario.id) {
-                <tr [class.tabela-linha--ativa]="usuarioSelecionado() === usuario.id">
-                  <td>
-                    <button
-                      type="button"
-                      class="tabela-titulo"
-                      [attr.aria-label]="'Abrir conta de ' + nomeCompleto(usuario)"
-                      (click)="abrirEditar(usuario)"
-                    >
-                      {{ usuario.nome ? nomeCompleto(usuario) : '—' }}
-                    </button>
-                  </td>
-                  <td data-rotulo="E-mail">{{ usuario.email }}</td>
-                  <td data-rotulo="Perfil">
-                    <span
-                      class="selo"
-                      [class.selo--admin]="papel(usuario) === 'admin'"
-                      [class.selo--avaliador]="papel(usuario) === 'avaliador'"
-                      [class.selo--incubado]="papel(usuario) === 'incubado'"
-                      [class.selo--colaborador]="papel(usuario) === 'colaborador'"
-                    >
-                      {{ rotuloPapel[papel(usuario)] }}
-                    </span>
-                  </td>
-                  <td data-rotulo="Situação">
-                    @if (usuario.situacao_incubacao; as situacao) {
-                      <span [class]="classeSituacao[situacao]">{{ rotuloSituacao[situacao] }}</span>
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td class="tabela-acao">
-                    <button
-                      type="button"
-                      class="btn btn--azul"
-                      [attr.aria-label]="'Ver conta de ' + nomeCompleto(usuario)"
-                      (click)="abrirEditar(usuario)"
-                    >
-                      <app-icone nome="usuario" />
-                      Ver conta
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <ul class="lista">
+          @for (usuario of listaPaginada(); track usuario.id) {
+            <li
+              class="lista-item plano-item"
+              [class.plano-item--ativo]="usuarioSelecionado() === usuario.id"
+            >
+              <span class="lista-identidade">
+                <span class="lista-titulo">{{ nomeCompleto(usuario) }}</span>
+                <span class="lista-secundaria">
+                  @if (usuario.nome_completo) {
+                    <app-icone nome="usuario" />
+                    {{ usuario.email }}
+                  }
+                </span>
+              </span>
+              <span class="lista-meta lista-meta-linha">
+                <span
+                  class="selo"
+                  [class.selo--admin]="papel(usuario) === 'admin'"
+                  [class.selo--avaliador]="papel(usuario) === 'avaliador'"
+                  [class.selo--incubado]="papel(usuario) === 'incubado'"
+                  [class.selo--colaborador]="papel(usuario) === 'colaborador'"
+                >
+                  {{ rotuloPapel[papel(usuario)] }}
+                </span>
+                @if (usuario.situacao_incubacao; as situacao) {
+                  <span [class]="classeSituacao[situacao]">{{ rotuloSituacao[situacao] }}</span>
+                }
+              </span>
+              <span class="plano-acoes">
+                <button
+                  type="button"
+                  class="btn btn--azul horarios-btn-p"
+                  [attr.aria-label]="'Ver conta de ' + nomeCompleto(usuario)"
+                  (click)="abrirEditar(usuario)"
+                >
+                  <app-icone nome="usuario" />
+                  Ver conta
+                </button>
+              </span>
+            </li>
+          }
+        </ul>
 
         <app-paginacao
           [pagina]="paginaAtual()"

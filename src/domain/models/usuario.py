@@ -27,8 +27,7 @@ class User(SQLAlchemyBaseUserTableUUID, Base):
     situacao_alterada_por: Mapped[str | None] = mapped_column(
         String(255), nullable=True
     )
-    nome: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    sobrenome: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    nome_completo: Mapped[str | None] = mapped_column(String(511), nullable=True)
     telefone: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 

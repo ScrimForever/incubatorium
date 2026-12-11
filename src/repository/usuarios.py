@@ -26,8 +26,7 @@ class UsuariosRepository(Repositorio):
             await self.db.execute(
                 select(
                     User.email,
-                    User.nome,
-                    User.sobrenome,
+                    User.nome_completo,
                     Questionario.json_questionario,
                 )
                 .outerjoin(Questionario, Questionario.usuario_email == User.email)
@@ -35,11 +34,12 @@ class UsuariosRepository(Repositorio):
             )
         ).all()
         resultado = {email: (email, None) for email in emails}
-        for email, nome, sobrenome, plano in linhas:
+        for email, nome_completo, plano in linhas:
             etapa1 = (plano.get("1") or {}) if isinstance(plano, dict) else {}
-            completo = " ".join(p.strip() for p in (nome, sobrenome) if p and p.strip())
             exibicao = (
-                completo or (etapa1.get("nome_proponente") or "").strip() or email
+                (nome_completo or "").strip()
+                or (etapa1.get("nome_proponente") or "").strip()
+                or email
             )
             empresa = (etapa1.get("nome_negocio") or "").strip() or None
             resultado[email] = (exibicao, empresa)

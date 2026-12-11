@@ -60,7 +60,7 @@
                   <li class="lista-item lista-item--ativo">
                     <span class="lista-identidade">
                       <span class="lista-titulo">
-                        {{ avaliador.nome ?? avaliador.email }} {{ avaliador.sobrenome }}
+                        {{ avaliador.nome_completo ?? avaliador.email }}
                       </span>
                       <span class="lista-secundaria">{{ avaliador.email }}</span>
                     </span>
@@ -133,12 +133,14 @@
                       <button
                         type="button"
                         class="lista-item"
-                        [attr.aria-label]="'Escolher ' + (avaliador.nome ?? avaliador.email)"
+                        [attr.aria-label]="
+                          'Escolher ' + (avaliador.nome_completo ?? avaliador.email)
+                        "
                         (click)="escolher(avaliador.email)"
                       >
                         <span class="lista-identidade">
                           <span class="lista-titulo">
-                            {{ avaliador.nome ?? avaliador.email }} {{ avaliador.sobrenome }}
+                            {{ avaliador.nome_completo ?? avaliador.email }}
                           </span>
                           <span class="lista-secundaria">{{ avaliador.email }}</span>
                         </span>
@@ -160,12 +162,12 @@
                       <button
                         type="button"
                         class="lista-item lista-item--ativo"
-                        [attr.aria-label]="'Tirar ' + (avaliador.nome ?? avaliador.email)"
+                        [attr.aria-label]="'Tirar ' + (avaliador.nome_completo ?? avaliador.email)"
                         (click)="tirar(avaliador.email)"
                       >
                         <span class="lista-identidade">
                           <span class="lista-titulo">
-                            {{ avaliador.nome ?? avaliador.email }} {{ avaliador.sobrenome }}
+                            {{ avaliador.nome_completo ?? avaliador.email }}
                           </span>
                           <span class="lista-secundaria">{{ avaliador.email }}</span>
                         </span>

@@ -167,7 +167,7 @@ async def test_consultor_e_admin_baixam_o_pdf_pelo_id(
     perfil, criar_usuario, cliente_api, async_db
 ):
     dono = await criar_usuario("incubado", "ana@example.com")
-    dono.nome, dono.sobrenome = "Ana", "Souza"
+    dono.nome_completo = "Ana Souza"
     questionario = _questionario(JSON_COMPLETO)
     async_db.add(questionario)
     await async_db.commit()
