@@ -1,4 +1,4 @@
-from sqlalchemy import delete, select
+from sqlalchemy import func, select, update
 from src.domain.models.questionario import (
     AcaoAvaliadorEnum,
     Questionario,
@@ -59,6 +59,7 @@ class QuestionarioRepository(Repositorio):
             )
             .where(
                 QuestionarioAvaliador.avaliador_email == email,
+                QuestionarioAvaliador.apagado.is_(False),
                 Questionario.avaliado_admin.is_(True),
             )
             .order_by(Questionario.id)
@@ -90,49 +91,43 @@ class QuestionarioRepository(Repositorio):
     async def substituir_avaliadores(
         self, questionario: Questionario, emails: list[str], autor: str
     ) -> None:
-        """Troca a seleção de avaliadores pela lista e marca o questionário como avaliado.
+        """Grava um novo envio do questionário aos avaliadores e o marca como avaliado.
 
-        Quem continua selecionado é mantido; cada entrada e saída vai para o histórico."""
+        Nada é removido: a seleção e o histórico dos envios anteriores ficam com
+        `apagado = true`, e cada avaliador da lista ganha um registro novo."""
         questionario.avaliado_admin = True
-        atuais = set(
-            (
-                await self.db.execute(
-                    select(QuestionarioAvaliador.avaliador_email).where(
-                        QuestionarioAvaliador.questionario_id == questionario.id
-                    )
+        await self.db.execute(
+            update(QuestionarioAvaliador)
+            .where(
+                QuestionarioAvaliador.questionario_id == questionario.id,
+                QuestionarioAvaliador.apagado.is_(False),
+            )
+            .values(apagado=True, atualizado_por=autor, atualizado_em=func.now())
+        )
+        await self.db.execute(
+            update(QuestionarioAvaliadorHistorico)
+            .where(
+                QuestionarioAvaliadorHistorico.questionario_id == questionario.id,
+                QuestionarioAvaliadorHistorico.apagado.is_(False),
+            )
+            .values(apagado=True)
+        )
+        for email in emails:
+            self.db.add_all(
+                (
+                    QuestionarioAvaliador(
+                        questionario_id=questionario.id,
+                        avaliador_email=email,
+                        criado_por=autor,
+                    ),
+                    QuestionarioAvaliadorHistorico(
+                        questionario_id=questionario.id,
+                        avaliador_email=email,
+                        acao=AcaoAvaliadorEnum.adicionado,
+                        criado_por=autor,
+                    ),
                 )
-            ).scalars()
-        )
-        removidos = sorted(atuais.difference(emails))
-        adicionados = [email for email in emails if email not in atuais]
-        if removidos:
-            await self.db.execute(
-                delete(QuestionarioAvaliador).where(
-                    QuestionarioAvaliador.questionario_id == questionario.id,
-                    QuestionarioAvaliador.avaliador_email.in_(removidos),
-                )
             )
-        self.db.add_all(
-            QuestionarioAvaliador(
-                questionario_id=questionario.id,
-                avaliador_email=email,
-                criado_por=autor,
-            )
-            for email in adicionados
-        )
-        self.db.add_all(
-            QuestionarioAvaliadorHistorico(
-                questionario_id=questionario.id,
-                avaliador_email=email,
-                acao=acao,
-                criado_por=autor,
-            )
-            for acao, lista in (
-                (AcaoAvaliadorEnum.removido, removidos),
-                (AcaoAvaliadorEnum.adicionado, adicionados),
-            )
-            for email in lista
-        )
         await self.salvar()
 
     async def listar_decisoes(

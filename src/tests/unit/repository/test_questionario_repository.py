@@ -83,6 +83,27 @@ class TestBuscar:
         assert [q.usuario_email for q in listados] == ["ana@x.com"]
 
     @pytest.mark.asyncio
+    async def test_listar_avaliados_ignora_selecao_apagada(
+        self, async_db: AsyncSession, gravar
+    ):
+        avaliado = await gravar("ana@x.com")
+        avaliado.avaliado_admin = True
+        async_db.add(
+            QuestionarioAvaliador(
+                questionario_id=avaliado.id,
+                avaliador_email="av@x.com",
+                criado_por="adm",
+                apagado=True,
+            )
+        )
+        await async_db.commit()
+
+        assert (
+            await QuestionarioRepository(async_db).listar_avaliados_por("av@x.com")
+            == []
+        )
+
+    @pytest.mark.asyncio
     async def test_listar_avaliados_vazio_para_quem_nao_foi_selecionado(
         self, async_db: AsyncSession, gravar
     ):

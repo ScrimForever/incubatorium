@@ -26,7 +26,10 @@ async def _questionario(async_db, email="incubado@example.com") -> Questionario:
 async def _avaliadores_gravados(async_db, questionario_id: int) -> list[str]:
     resultado = await async_db.execute(
         select(QuestionarioAvaliador.avaliador_email)
-        .where(QuestionarioAvaliador.questionario_id == questionario_id)
+        .where(
+            QuestionarioAvaliador.questionario_id == questionario_id,
+            QuestionarioAvaliador.apagado.is_(False),
+        )
         .order_by(QuestionarioAvaliador.avaliador_email)
     )
     return list(resultado.scalars().all())
@@ -170,7 +173,7 @@ async def test_lista_vazia_e_email_invalido_sao_422(
 
 
 @pytest.mark.asyncio
-async def test_troca_de_selecao_grava_historico_e_mantem_quem_continua(
+async def test_reenvio_apaga_logicamente_os_registros_anteriores(
     criar_usuario, cliente_api, async_db
 ):
     admin = await criar_usuario("admin")
@@ -187,13 +190,6 @@ async def test_troca_de_selecao_grava_historico_e_mantem_quem_continua(
             "avaliadores": ["c1@example.com", "c2@example.com"],
         },
     )
-    [mantido_antes] = (
-        await async_db.execute(
-            select(QuestionarioAvaliador.id).where(
-                QuestionarioAvaliador.avaliador_email == "c2@example.com"
-            )
-        )
-    ).scalars()
     await cliente.post(
         url,
         json={
@@ -202,6 +198,19 @@ async def test_troca_de_selecao_grava_historico_e_mantem_quem_continua(
         },
     )
 
+    selecao = (
+        await async_db.execute(
+            select(
+                QuestionarioAvaliador.avaliador_email, QuestionarioAvaliador.apagado
+            ).order_by(QuestionarioAvaliador.id)
+        )
+    ).all()
+    assert [tuple(linha) for linha in selecao] == [
+        ("c1@example.com", True),
+        ("c2@example.com", True),
+        ("c2@example.com", False),
+        ("c3@example.com", False),
+    ]
     historico = (
         (
             await async_db.execute(
@@ -213,19 +222,11 @@ async def test_troca_de_selecao_grava_historico_e_mantem_quem_continua(
         .scalars()
         .all()
     )
-    assert [(h.avaliador_email, h.acao) for h in historico] == [
-        ("c1@example.com", AcaoAvaliadorEnum.adicionado),
-        ("c2@example.com", AcaoAvaliadorEnum.adicionado),
-        ("c1@example.com", AcaoAvaliadorEnum.removido),
-        ("c3@example.com", AcaoAvaliadorEnum.adicionado),
+    assert [(h.avaliador_email, h.acao, h.apagado) for h in historico] == [
+        ("c1@example.com", AcaoAvaliadorEnum.adicionado, True),
+        ("c2@example.com", AcaoAvaliadorEnum.adicionado, True),
+        ("c2@example.com", AcaoAvaliadorEnum.adicionado, False),
+        ("c3@example.com", AcaoAvaliadorEnum.adicionado, False),
     ]
     assert {h.criado_por for h in historico} == {admin.email}
     assert {h.questionario_id for h in historico} == {questionario.id}
-    [mantido_depois] = (
-        await async_db.execute(
-            select(QuestionarioAvaliador.id).where(
-                QuestionarioAvaliador.avaliador_email == "c2@example.com"
-            )
-        )
-    ).scalars()
-    assert mantido_depois == mantido_antes
