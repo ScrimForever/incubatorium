@@ -7,12 +7,13 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
-    UniqueConstraint,
     false,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -73,12 +74,19 @@ class QuestionarioHistorico(Base):
 
 
 class QuestionarioAvaliador(Base, MixinDate):
-    """Avaliadores (consultores) selecionados para um questionário."""
+    """Avaliadores (consultores) selecionados para um questionário.
+
+    Um novo envio não apaga a seleção anterior: marca `apagado` e grava outra.
+    Só pode haver uma linha não apagada por avaliador no questionário."""
 
     __tablename__ = "questionario_avaliador"
     __table_args__ = (
-        UniqueConstraint(
-            "questionario_id", "avaliador_email", name="uq_questionario_avaliador"
+        Index(
+            "uq_questionario_avaliador",
+            "questionario_id",
+            "avaliador_email",
+            unique=True,
+            postgresql_where=text("NOT apagado"),
         ),
     )
 
@@ -92,10 +100,15 @@ class QuestionarioAvaliador(Base, MixinDate):
     avaliador_email: Mapped[str] = mapped_column(
         String(255), nullable=False, index=True
     )
+    apagado: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
 
 class QuestionarioAvaliadorHistorico(Base):
-    """Trilha por avaliador: entrada/saída da seleção e cada avaliação salva."""
+    """Trilha por avaliador: entrada na seleção e cada avaliação salva.
+
+    Nada é removido: um novo envio marca `apagado` nos registros dos envios anteriores."""
 
     __tablename__ = "questionario_avaliador_historico"
 
@@ -113,6 +126,9 @@ class QuestionarioAvaliadorHistorico(Base):
     )
     status_questionario: Mapped[str | None] = mapped_column(
         Enum(StatusEnum), nullable=True
+    )
+    apagado: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
     criado_por: Mapped[str] = mapped_column(String(255), nullable=False)
     criado_em: Mapped[datetime] = mapped_column(
