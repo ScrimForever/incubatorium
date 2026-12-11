@@ -68,6 +68,11 @@ export class Api {
     });
   }
 
+  /** `GET` numa API pública de fora: a URL já vem inteira de `API_EXTERNAS`. */
+  getExterno<T>(url: string): Observable<T> {
+    return this.http.get<T>(url);
+  }
+
   private url(endpoint: string): string {
     return `${API_BASE}${endpoint}`;
   }

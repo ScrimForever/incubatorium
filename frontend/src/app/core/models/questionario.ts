@@ -97,9 +97,23 @@ export const CLASSE_NOTA: Record<1 | 2 | 3 | 4 | 5, string> = {
 };
 
 /** Um integrante da equipe (etapa 4). */
+/** Maior titulação do membro da equipe; os mesmos níveis do monitoramento. */
+export type Titulacao = 'ensino_medio' | 'tecnico' | 'graduacao' | 'mestrado' | 'doutorado';
+
+/** Rótulos da titulação, na ordem do monitoramento semestral. */
+export const ROTULO_TITULACAO: Record<Titulacao, string> = {
+  ensino_medio: 'Ensino médio',
+  tecnico: 'Técnico',
+  graduacao: 'Graduação',
+  mestrado: 'Mestrado',
+  doutorado: 'Doutorado',
+};
+
 export interface MembroEquipe {
   id: string;
   nome: string;
+  /** Ausente nos membros gravados antes de 11/12/2026: só havia o texto livre. */
+  titulacao?: Titulacao;
   formacao_academica: string;
   experiencia: string;
   email: string;
@@ -122,6 +136,8 @@ interface Etapa1 extends EtapaBase {
   telefone?: string;
   nome_negocio: string;
   setor_atuacao: string;
+  /** Desde 11/12/2026; plano anterior não tem. */
+  forma_ingresso?: string;
   cnpj: string;
 }
 

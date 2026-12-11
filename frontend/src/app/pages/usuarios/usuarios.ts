@@ -137,6 +137,8 @@ export class Usuarios implements OnInit {
   protected readonly filtro = signal<Filtro>('todos');
   protected readonly busca = this.fb.nonNullable.control('');
   private readonly termo = signal('');
+  /** Há filtro aplicado: a barra ganha o fundo verde e o Limpar aparece. */
+  protected readonly filtrado = computed(() => !!this.termo().trim());
 
   protected readonly porPagina = POR_PAGINA;
   protected readonly pagina = signal(1);
@@ -208,12 +210,19 @@ export class Usuarios implements OnInit {
     });
   }
 
-  ngOnInit(): void {
-    this.busca.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => {
-      this.termo.set(v);
-      this.pagina.set(1);
-    });
+  /** Aplica a busca: no botão Filtrar ou no Enter, como na Auditoria. */
+  protected filtrar(evento?: Event): void {
+    evento?.preventDefault();
+    this.termo.set(this.busca.value);
+    this.pagina.set(1);
+  }
 
+  protected limparFiltros(): void {
+    this.busca.setValue('');
+    this.filtrar();
+  }
+
+  ngOnInit(): void {
     this.auth
       .me()
       .pipe(takeUntilDestroyed(this.destroyRef))

@@ -49,6 +49,7 @@ async function abrirContaNaLista(page: Page, email: string): Promise<void> {
   await entrar(page, 'admin');
   await page.goto('/usuarios');
   await page.getByPlaceholder('Buscar por nome ou e-mail').fill(email);
+  await page.getByRole('button', { name: 'Filtrar' }).click();
   await page
     .getByRole('button', { name: /^Ver conta de/ })
     .first()
@@ -145,8 +146,10 @@ test.describe('Usuários', () => {
       .getByRole('group', { name: 'Filtrar por papel' })
       .getByRole('button', { name: 'Avaliador' })
       .click();
-    await expect(page.locator('.lista-item').first()).toBeVisible();
-    await expect(page.locator('.lista-item').filter({ hasNotText: 'Avaliador' })).toHaveCount(0);
+    await expect(page.locator('.tabela tbody tr').first()).toBeVisible();
+    await expect(page.locator('.tabela tbody tr').filter({ hasNotText: 'Avaliador' })).toHaveCount(
+      0,
+    );
     await print(page, 'U5-filtro-avaliador');
 
     await page
@@ -158,7 +161,8 @@ test.describe('Usuários', () => {
     await print(page, 'U5-pagina-2');
 
     await page.getByPlaceholder('Buscar por nome ou e-mail').fill('e2e.col@');
-    await expect(page.locator('.lista-item')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page.locator('.tabela tbody tr')).toHaveCount(1);
     await print(page, 'U5-busca');
   });
 });
@@ -336,9 +340,9 @@ test.describe('Planos de negócio', () => {
     await page.goto('/planos-de-negocio');
     const grupo = page.getByRole('group', { name: 'Filtrar por situação' });
     await grupo.getByRole('button', { name: 'Aguardando aprovação', exact: true }).click();
-    await expect(page.locator('.lista-item').first()).toBeVisible();
+    await expect(page.locator('.tabela tbody tr').first()).toBeVisible();
     await expect(
-      page.locator('.lista-item').filter({ hasNotText: 'Aguardando aprovação' }),
+      page.locator('.tabela tbody tr').filter({ hasNotText: 'Aguardando aprovação' }),
     ).toHaveCount(0);
     await print(page, 'P8-aba-aguardando');
   });

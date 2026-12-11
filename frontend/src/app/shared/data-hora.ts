@@ -14,3 +14,14 @@ export function formatarQuando(iso: string): string {
         minute: '2-digit',
       }).format(data);
 }
+
+/**
+ * A data cai no período? `desde` e `ate` são `aaaa-mm-dd` do `<input type="date">`;
+ * vazio é sem limite. Compara só o dia (os 10 primeiros caracteres do ISO).
+ */
+export function noPeriodo(iso: string | null | undefined, desde: string, ate: string): boolean {
+  if (!desde && !ate) return true;
+  if (!iso) return false;
+  const dia = iso.slice(0, 10);
+  return (!desde || dia >= desde) && (!ate || dia <= ate);
+}

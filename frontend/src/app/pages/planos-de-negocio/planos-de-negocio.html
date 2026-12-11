@@ -1,43 +1,68 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Planos de negócio">
-    <h1>Planos de negócio</h1>
-    <p class="painel-subtitulo">
-      @if (ehAdmin()) {
-        Envie os planos aguardando aprovação para os avaliadores que você escolher.
-      } @else {
-        Planos em que você foi designado. Dê a sua nota etapa por etapa e, se faltar algo, peça
-        ajuste.
-      }
-    </p>
-
-    <div class="lista-barra">
-      @if (mostraFiltros()) {
-        <div class="filtros" role="group" aria-label="Filtrar por situação">
-          @for (opcao of filtros; track opcao.valor) {
-            <button
-              type="button"
-              class="filtro"
-              [class.filtro--ativo]="filtro() === opcao.valor"
-              [attr.aria-pressed]="filtro() === opcao.valor"
-              (click)="trocarFiltro(opcao.valor)"
-            >
-              {{ opcao.rotulo }}
-            </button>
+    <div class="pagina-topo">
+      <div>
+        <h1>Planos de negócio</h1>
+        <p class="painel-subtitulo">
+          @if (ehAdmin()) {
+            Envie os planos aguardando aprovação para os avaliadores que você escolher.
+          } @else {
+            Planos em que você foi designado. Dê a sua nota etapa por etapa e, se faltar algo, peça
+            ajuste.
           }
-        </div>
-      }
-      <div class="form-group lista-busca" style="flex: 1; margin: 0">
+        </p>
+      </div>
+    </div>
+
+    @if (mostraFiltros()) {
+      <div class="filtros" role="group" aria-label="Filtrar por situação">
+        @for (opcao of filtros; track opcao.valor) {
+          <button
+            type="button"
+            class="filtro"
+            [class.filtro--ativo]="filtro() === opcao.valor"
+            [attr.aria-pressed]="filtro() === opcao.valor"
+            (click)="trocarFiltro(opcao.valor)"
+          >
+            {{ opcao.rotulo }}
+          </button>
+        }
+      </div>
+    }
+    <form
+      class="busca-barra"
+      [class.busca-barra--ativa]="filtrado()"
+      role="search"
+      (submit)="filtrar($event)"
+    >
+      <div class="form-group busca-campo">
         <label for="busca-plano" class="apenas-leitor-tela">
-          Buscar por negócio, proponente ou e-mail
+          Buscar por empresa, proponente ou e-mail
         </label>
         <input
           id="busca-plano"
           type="search"
           [formControl]="busca"
-          placeholder="Buscar por negócio, proponente ou e-mail"
+          placeholder="Buscar por empresa, proponente ou e-mail"
         />
       </div>
-    </div>
+      <label class="busca-data">
+        <span>De</span>
+        <input type="date" [formControl]="desdeCampo" />
+      </label>
+      <label class="busca-data">
+        <span>Até</span>
+        <input type="date" [formControl]="ateCampo" />
+      </label>
+      <div class="busca-acoes">
+        @if (filtrado()) {
+          <button type="button" class="btn btn--secundario" (click)="limparFiltros()">
+            Limpar
+          </button>
+        }
+        <button type="submit" class="btn btn--azul">Filtrar</button>
+      </div>
+    </form>
 
     @if (mensagemErro()) {
       <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>
@@ -51,49 +76,66 @@
         Nenhum plano nesta situação.
       </p>
     } @else {
-      <ul class="lista">
-        @for (linha of linhasPaginadas(); track linha.usuario_email) {
-          <li
-            class="lista-item plano-item"
-            [class.plano-item--ativo]="planoSelecionado() === linha.usuario_email"
-          >
-            <span class="lista-identidade">
-              <span class="lista-titulo">{{ linha.negocio }}</span>
-              <span class="lista-secundaria">
-                <app-icone nome="usuario" />
-                {{ linha.proponente }}
-              </span>
-            </span>
-            <span class="lista-meta">
-              <span [class]="linha.classeStatus">{{ linha.rotuloStatus }}</span>
-              <span class="lista-detalhe">atualizado em {{ linha.quando }}</span>
-            </span>
-            <!-- A ação é o botão, não o cartão: o cartão só informa. -->
-            <span class="plano-acoes">
-              @if (ehAdmin() && linha.emAnalise) {
-                <button
-                  type="button"
-                  class="btn btn--verde horarios-btn-p"
-                  [attr.aria-label]="'Enviar para avaliação o plano de ' + linha.negocio"
-                  (click)="designar(linha.usuario_email)"
-                >
-                  <app-icone nome="equipe" />
-                  Enviar para avaliação
-                </button>
-              }
-              <a
-                [routerLink]="linha.rota"
-                class="btn btn--azul horarios-btn-p"
-                [attr.aria-label]="'Ver o plano de ' + linha.negocio"
-                (click)="planoSelecionado.set(linha.usuario_email)"
-              >
-                <app-icone nome="documento" />
-                Ver plano
-              </a>
-            </span>
-          </li>
-        }
-      </ul>
+      <div class="cartao tabela-cartao">
+        <table class="tabela">
+          <caption class="apenas-leitor-tela">
+            Planos de negócio
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Empresa</th>
+              <th scope="col">Proponente</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Atualizado</th>
+              <th scope="col" class="tabela-acao">{{ ehAdmin() ? 'Ações' : 'Ação' }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (linha of linhasPaginadas(); track linha.usuario_email) {
+              <tr [class.tabela-linha--ativa]="planoSelecionado() === linha.usuario_email">
+                <td>
+                  <a
+                    class="tabela-titulo"
+                    [routerLink]="linha.rota"
+                    (click)="planoSelecionado.set(linha.usuario_email)"
+                    >{{ linha.negocio }}</a
+                  >
+                  <small>{{ linha.usuario_email }}</small>
+                </td>
+                <td data-rotulo="Proponente">{{ linha.proponente }}</td>
+                <td data-rotulo="Situação">
+                  <span [class]="linha.classeStatus">{{ linha.rotuloStatus }}</span>
+                </td>
+                <td data-rotulo="Atualizado">{{ linha.quando }}</td>
+                <td class="tabela-acao">
+                  <span class="tabela-botoes">
+                    @if (ehAdmin() && linha.emAnalise) {
+                      <button
+                        type="button"
+                        class="btn btn--verde"
+                        [attr.aria-label]="'Enviar para avaliação o plano de ' + linha.negocio"
+                        (click)="designar(linha.usuario_email)"
+                      >
+                        <app-icone nome="equipe" />
+                        Enviar para avaliação
+                      </button>
+                    }
+                    <a
+                      [routerLink]="linha.rota"
+                      class="btn btn--azul"
+                      [attr.aria-label]="'Ver o plano de ' + linha.negocio"
+                      (click)="planoSelecionado.set(linha.usuario_email)"
+                    >
+                      <app-icone nome="documento" />
+                      Ver plano
+                    </a>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
       <app-paginacao
         [pagina]="paginaAtual()"
         [totalPaginas]="totalPaginas()"

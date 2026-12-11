@@ -1,27 +1,101 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Monitoramento">
-    <h1>Monitoramento</h1>
-    <p class="painel-subtitulo">
-      Acompanhamento dos incubados aprovados. Por enquanto, o painel do sistema antigo.
-    </p>
-
-    <div class="monitoramento-acoes">
-      <a class="btn btn--azul" [href]="url" target="_blank" rel="noopener noreferrer">
-        Abrir em nova aba
-      </a>
-      <label class="monitoramento-toggle">
-        <input type="checkbox" role="switch" [checked]="embutido()" (change)="alternar()" />
-        Mostrar painel nesta tela
-      </label>
+    <div class="pagina-topo">
+      <div>
+        <h1>Monitoramento</h1>
+        <p class="painel-subtitulo">
+          Os monitoramentos semestrais de cada empresa incubada. Clique numa empresa para registrar
+          o próximo.
+        </p>
+      </div>
     </div>
 
-    @if (embutido()) {
-      <div class="cartao monitoramento-quadro">
-        <iframe
-          [src]="urlSegura"
-          title="Painel de monitoramento dos incubados (Power BI)"
-          allowfullscreen
-        ></iframe>
+    <div class="lista-aviso mon-previa" role="note">
+      <app-icone nome="alerta" />
+      <span>
+        Prévia do módulo: a API ainda não grava monitoramentos, então a contagem está zerada para
+        todas as empresas.
+      </span>
+    </div>
+
+    <form
+      class="busca-barra"
+      [class.busca-barra--ativa]="filtrado()"
+      role="search"
+      (submit)="filtrar($event)"
+    >
+      <div class="form-group busca-campo">
+        <label for="mon-busca" class="apenas-leitor-tela"
+          >Buscar por empresa, proponente ou e-mail</label
+        >
+        <input
+          id="mon-busca"
+          type="search"
+          placeholder="Buscar por empresa, proponente ou e-mail"
+          [value]="rascunho()"
+          (input)="digitar($event)"
+        />
+      </div>
+      <div class="busca-acoes">
+        @if (filtrado()) {
+          <button type="button" class="btn btn--secundario" (click)="limparFiltros()">
+            Limpar
+          </button>
+        }
+        <button type="submit" class="btn btn--azul">Filtrar</button>
+      </div>
+    </form>
+
+    @if (mensagemErro()) {
+      <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>
+    } @else if (carregando()) {
+      <p class="lista-aviso" role="status">Carregando as empresas…</p>
+    } @else if (!linhas().length) {
+      <p class="lista-aviso" role="status">
+        <app-icone nome="documento" />
+        {{ busca() ? 'Nenhuma empresa encontrada.' : 'Nenhuma empresa com plano aprovado.' }}
+      </p>
+    } @else {
+      <div class="cartao tabela-cartao">
+        <table class="tabela">
+          <caption class="apenas-leitor-tela">
+            Monitoramentos por empresa
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Empresa</th>
+              <th scope="col">Proponente</th>
+              <th scope="col">Monitoramentos</th>
+              <th scope="col">Último</th>
+              <th scope="col" class="tabela-acao">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of linhas(); track l.email) {
+              <tr>
+                <td>
+                  <a class="tabela-titulo" [routerLink]="l.rota">{{ l.negocio }}</a>
+                  <small>{{ l.email }}</small>
+                </td>
+                <td data-rotulo="Proponente">{{ l.responsavel }}</td>
+                <td data-rotulo="Monitoramentos">
+                  <span class="mon-marcas" [attr.aria-label]="l.feitos + ' de 6 feitos'">
+                    @for (m of l.marcas; track $index) {
+                      <span class="mon-marca" [class.mon-marca--feita]="m">{{ $index + 1 }}º</span>
+                    }
+                  </span>
+                </td>
+                <td data-rotulo="Último">—</td>
+                <td class="tabela-acao">
+                  <a class="btn btn--azul" [routerLink]="l.rota">
+                    <app-icone nome="lapis" />
+                    Registrar {{ l.proximo }}º
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     }
   </app-painel>

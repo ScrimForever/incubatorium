@@ -159,6 +159,16 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/monitoramento/monitoramento').then((m) => m.Monitoramento),
   },
   {
+    // O formulário de uma empresa, em etapas como o questionário.
+    path: 'monitoramento/:email',
+    title: 'TecCampos - Monitoramento da empresa',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./pages/monitoramento-empresa/monitoramento-empresa').then(
+        (m) => m.MonitoramentoEmpresa,
+      ),
+  },
+  {
     // Dentro do painel: só o incubado com o plano aprovado chega aqui. É o
     // próprio questionário, travado, com as notas — não um documento à parte.
     path: 'meu-plano',

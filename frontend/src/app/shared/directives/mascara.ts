@@ -2,7 +2,7 @@ import { Directive, inject, input } from '@angular/core';
 import { NgControl } from '@angular/forms';
 
 /** As máscaras conhecidas. Máscara nova = formatador novo em `FORMATADORES`. */
-export type MascaraNome = 'cnpj' | 'telefone';
+export type MascaraNome = 'cnpj' | 'telefone' | 'moeda';
 
 /** 00.000.000/0000-00, montado à medida que se digita; o que não é dígito sai. */
 export function formatarCnpj(valor: string): string {
@@ -24,9 +24,32 @@ export function formatarTelefone(valor: string): string {
     .replace(/(\d{5})(\d)/, '$1-$2');
 }
 
+/** 00000-000, montado à medida que se digita; o que não é dígito sai. */
+export function formatarCep(valor: string): string {
+  return valor
+    .replace(/\D/g, '')
+    .slice(0, 8)
+    .replace(/^(\d{5})(\d)/, '$1-$2');
+}
+
+/**
+ * R$ 1.234,56, montado pelos centavos à medida que se digita (como no caixa
+ * eletrônico): "1" vira R$ 0,01, "123" vira R$ 1,23. Vazio continua vazio.
+ */
+export function formatarMoeda(valor: string): string {
+  const digitos = valor.replace(/\D/g, '').replace(/^0+/, '').slice(0, 13);
+  if (!digitos) {
+    return '';
+  }
+  const completo = digitos.padStart(3, '0');
+  const inteiro = completo.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `R$ ${inteiro},${completo.slice(-2)}`;
+}
+
 const FORMATADORES: Record<MascaraNome, (valor: string) => string> = {
   cnpj: formatarCnpj,
   telefone: formatarTelefone,
+  moeda: formatarMoeda,
 };
 
 /**
@@ -64,9 +87,30 @@ export class Mascara {
     const digitosAntes = campo.value.slice(0, campo.selectionStart ?? 0).replace(/\D/g, '').length;
     campo.value = formatado;
     this.controle?.control?.setValue(formatado);
-    const posicao = posicaoDepoisDe(formatado, digitosAntes);
+    // Na moeda os zeros à esquerda entram e saem: conta-se a partir do fim.
+    const digitosDepois = campo.value
+      .slice(campo.selectionEnd ?? campo.value.length)
+      .replace(/\D/g, '').length;
+    const posicao =
+      nome === 'moeda'
+        ? posicaoAntesDosUltimos(formatado, digitosDepois)
+        : posicaoDepoisDe(formatado, digitosAntes);
     campo.setSelectionRange(posicao, posicao);
   }
+}
+
+/** A posição no texto formatado que deixa n dígitos à direita. */
+function posicaoAntesDosUltimos(texto: string, digitos: number): number {
+  let vistos = 0;
+  for (let i = texto.length; i > 0; i--) {
+    if (vistos === digitos) {
+      return i;
+    }
+    if (/\d/.test(texto[i - 1])) {
+      vistos++;
+    }
+  }
+  return 0;
 }
 
 /** A posição no texto formatado logo depois do n-ésimo dígito. */

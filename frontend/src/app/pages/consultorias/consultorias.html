@@ -1,10 +1,14 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Consultorias">
-    <h1>Consultorias</h1>
-    <p class="painel-subtitulo">
-      Os horários da sua agenda que um incubado reservou. A reserva já confirma a conversa: não há
-      aceite.
-    </p>
+    <div class="pagina-topo">
+      <div>
+        <h1>Consultorias</h1>
+        <p class="painel-subtitulo">
+          Os horários da sua agenda que um incubado reservou. A reserva já confirma a conversa: não
+          há aceite.
+        </p>
+      </div>
+    </div>
 
     <!-- Cancelar tira a consultoria da lista e o detalhe fecha junto: o aviso fica aqui. -->
     @if (mensagemSucesso() && !aberta()) {
@@ -16,32 +20,54 @@
       <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>
     }
 
-    <div class="lista-barra">
-      <div class="form-group lista-busca">
+    <div class="filtros" role="group" aria-label="Situação">
+      <button type="button" class="filtro filtro--ativo" aria-pressed="true">
+        Próximas ({{ total() }})
+      </button>
+      @for (s of situacoesBloqueadas; track s.rotulo) {
+        <button
+          type="button"
+          class="filtro consultorias-filtro-bloqueado"
+          disabled
+          [attr.title]="'Em breve: ' + s.motivo"
+        >
+          <app-icone nome="cadeado" />{{ s.rotulo }}
+        </button>
+      }
+    </div>
+
+    <form
+      class="busca-barra"
+      [class.busca-barra--ativa]="filtrado()"
+      role="search"
+      (submit)="filtrar($event)"
+    >
+      <div class="form-group busca-campo">
         <label for="busca" class="apenas-leitor-tela">Buscar</label>
         <input
           id="busca"
           type="search"
-          placeholder="Buscar por negócio, proponente ou e-mail"
+          placeholder="Buscar por empresa, proponente ou e-mail"
           [formControl]="busca"
         />
       </div>
-      <div class="filtros" role="group" aria-label="Situação">
-        <button type="button" class="filtro filtro--ativo" aria-pressed="true">
-          Próximas ({{ total() }})
-        </button>
-        @for (s of situacoesBloqueadas; track s.rotulo) {
-          <button
-            type="button"
-            class="filtro consultorias-filtro-bloqueado"
-            disabled
-            [attr.title]="'Em breve: ' + s.motivo"
-          >
-            <app-icone nome="cadeado" />{{ s.rotulo }}
+      <label class="busca-data">
+        <span>De</span>
+        <input type="date" [formControl]="desdeCampo" />
+      </label>
+      <label class="busca-data">
+        <span>Até</span>
+        <input type="date" [formControl]="ateCampo" />
+      </label>
+      <div class="busca-acoes">
+        @if (filtrado()) {
+          <button type="button" class="btn btn--secundario" (click)="limparFiltros()">
+            Limpar
           </button>
         }
+        <button type="submit" class="btn btn--azul">Filtrar</button>
       </div>
-    </div>
+    </form>
 
     @if (carregando()) {
       <p class="lista-aviso" role="status">Carregando as consultorias…</p>

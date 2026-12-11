@@ -1,10 +1,6 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Meus horários">
-    <a class="btn btn--secundario horarios-btn-p" [routerLink]="voltar" style="margin-bottom: 20px"
-      >← Meus horários</a
-    >
-
-    <div class="horarios-titulo">
+    <div class="pagina-topo">
       <div>
         <h1>Abrir agenda</h1>
         <p class="painel-subtitulo">
@@ -12,9 +8,12 @@
           aviso por e-mail.
         </p>
       </div>
-      <button type="button" class="btn btn--secundario horarios-btn-p" (click)="abrirTour()">
-        <app-icone nome="ajuda" /> Como funciona
-      </button>
+      <div class="pagina-acoes">
+        <button type="button" class="btn btn--secundario" (click)="abrirTour()">
+          <app-icone nome="ajuda" /> Como funciona
+        </button>
+        <a class="btn btn--secundario" [routerLink]="voltar">← Meus horários</a>
+      </div>
     </div>
 
     @if (mensagemErro()) {

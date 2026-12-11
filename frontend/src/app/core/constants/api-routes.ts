@@ -3,6 +3,16 @@ import { FiltroAcessos, RelatorioAcessos } from '../models/auditoria';
 /** Base do proxy - reescrita para http://127.0.0.1:8000 pelo proxy.conf.json. */
 export const API_BASE = '/api';
 
+/**
+ * APIs públicas de fora, chamadas direto do navegador (CORS aberto, sem token):
+ * municípios por UF no IBGE (a ViaCEP não lista municípios) e endereço por CEP na ViaCEP.
+ */
+export const API_EXTERNAS = {
+  municipiosDaUf: (uf: string): string =>
+    `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${encodeURIComponent(uf)}/municipios?orderBy=nome`,
+  cep: (cep: string): string => `https://viacep.com.br/ws/${encodeURIComponent(cep)}/json/`,
+} as const;
+
 /** Todas as rotas do backend. Nenhuma URL de API é montada fora daqui. */
 export const API_ROUTES = {
   auth: {

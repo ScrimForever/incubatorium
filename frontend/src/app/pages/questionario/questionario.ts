@@ -46,6 +46,7 @@ import {
   StatusQuestionario,
   TAMANHO_MAXIMO_ANEXO,
   documentoVazio,
+  Titulacao,
 } from '../../core/models/questionario';
 import { ArquivosService } from '../../core/services/arquivos';
 import { Auth } from '../../core/services/auth';
@@ -82,6 +83,8 @@ import {
   Etapa,
   FORMACOES,
   ROTULO_CURTO,
+  ROTULO_TITULACAO,
+  TITULACOES,
   etapaPorNumero,
 } from './etapas';
 import { ToastService } from '../../core/services/toast';
@@ -724,6 +727,8 @@ export class Questionario implements OnInit {
   );
   protected readonly camposEtapa1 = CAMPOS_ETAPA_1;
   protected readonly formacoes = FORMACOES;
+  protected readonly titulacoes = TITULACOES;
+  protected readonly rotuloTitulacao = ROTULO_TITULACAO;
 
   /**
    * Nome completo e telefone do cadastro, que a etapa 1 mostra travados para o
@@ -810,6 +815,8 @@ export class Questionario implements OnInit {
 
   protected readonly formMembro = this.fb.nonNullable.group({
     nome: ['', Validators.required],
+    // Vazio no membro antigo: editar pede a escolha antes de salvar.
+    titulacao: ['' as Titulacao | '', Validators.required],
     formacao_academica: ['', Validators.required],
     experiencia: [''],
     email: ['', [Validators.required, Validators.email]],
@@ -1220,8 +1227,8 @@ export class Questionario implements OnInit {
 
   /** A mesma modal do cadastro, já preenchida com o membro. */
   protected editarMembro(membro: MembroEquipe): void {
-    const { nome, formacao_academica, experiencia, email, telefone } = membro;
-    this.formMembro.reset({ nome, formacao_academica, experiencia, email, telefone });
+    const { nome, titulacao = '', formacao_academica, experiencia, email, telefone } = membro;
+    this.formMembro.reset({ nome, titulacao, formacao_academica, experiencia, email, telefone });
     this.membroEditando.set(membro);
     this.membroAberto.set(true);
   }
@@ -1368,7 +1375,9 @@ export class Questionario implements OnInit {
       this.formMembro.markAllAsTouched();
       return;
     }
-    const valores = this.formMembro.getRawValue();
+    const { titulacao, ...resto } = this.formMembro.getRawValue();
+    // O validador já garantiu a escolha.
+    const valores = { ...resto, titulacao: titulacao as Titulacao };
     const editando = this.membroEditando();
     const equipe = editando
       ? this.membros().map((membro) =>

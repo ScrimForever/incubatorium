@@ -1,10 +1,8 @@
-import type { MockInstance } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 
-import { MONITORAMENTO_POWERBI_URL } from '../../core/constants/app-constants';
 import { Monitoramento } from './monitoramento';
 
 const ADMIN = {
@@ -19,22 +17,25 @@ const ADMIN = {
   is_colaborador: false,
 };
 
-describe('Monitoramento', () => {
+const plano = (email: string, negocio: string, status = 'aprovado') => ({
+  id: 1,
+  usuario_email: email,
+  status_questionario: status,
+  json_questionario: { '1': { nome_negocio: negocio, nome_proponente: 'Fulano' } },
+});
+
+describe('Monitoramento (tabela)', () => {
   let fixture: ComponentFixture<Monitoramento>;
   let backend: HttpTestingController;
-  let navegou: MockInstance;
 
   beforeEach(async () => {
-    localStorage.clear();
     localStorage.setItem('bearerToken', 'token-jwt');
     await TestBed.configureTestingModule({
       imports: [Monitoramento],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-
     fixture = TestBed.createComponent(Monitoramento);
     backend = TestBed.inject(HttpTestingController);
-    navegou = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
   });
 
@@ -43,40 +44,49 @@ describe('Monitoramento', () => {
     localStorage.clear();
   });
 
-  function el(): HTMLElement {
-    return fixture.nativeElement as HTMLElement;
+  function carregar(): void {
+    backend.expectOne('/api/users/me').flush(ADMIN);
+    backend
+      .expectOne('/api/questionario/todos')
+      .flush([
+        plano('b@x.com', 'Beta'),
+        plano('a@x.com', 'Alfa'),
+        plano('p@x.com', 'Pendente', 'pendente'),
+        plano('orfao@x.com', 'Órfão'),
+      ]);
+    backend.expectOne('/api/usuarios/todos').flush([
+      { ...ADMIN, email: 'a@x.com', is_incubado: true, is_admin: false },
+      { ...ADMIN, email: 'b@x.com', is_incubado: true, is_admin: false },
+      { ...ADMIN, email: 'p@x.com', is_incubado: true, is_admin: false },
+    ]);
+    fixture.detectChanges();
   }
 
-  it('com a sessão lida, mostra o painel embutido e o link para nova aba', () => {
-    backend.expectOne('/api/users/me').flush(ADMIN);
-    fixture.detectChanges();
+  function linhas(): HTMLTableRowElement[] {
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+  }
 
-    const iframe = el().querySelector('iframe');
-    expect(iframe?.getAttribute('src')).toBe(MONITORAMENTO_POWERBI_URL);
-    const link = el().querySelector<HTMLAnchorElement>('a.btn');
-    expect(link?.href).toBe(MONITORAMENTO_POWERBI_URL);
-    expect(link?.target).toBe('_blank');
-    expect(link?.rel).toContain('noopener');
+  it('lista só empresas incubadas com plano aprovado, em ordem, com link para o formulário', () => {
+    carregar();
+
+    expect(linhas().map((tr) => tr.querySelector('.tabela-titulo')?.textContent?.trim())).toEqual([
+      'Alfa',
+      'Beta',
+    ]);
+    expect(linhas()[0].querySelector('a.btn')?.getAttribute('href')).toBe('/monitoramento/a@x.com');
+    expect(linhas()[0].querySelectorAll('.mon-marca').length).toBe(6);
   });
 
-  it('o interruptor tira e devolve o painel da tela', () => {
-    backend.expectOne('/api/users/me').flush(ADMIN);
+  it('a busca filtra por empresa', () => {
+    carregar();
+    const busca = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '#mon-busca',
+    )!;
+    busca.value = 'bet';
+    busca.dispatchEvent(new Event('input'));
+    busca.form!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
-    const chave = el().querySelector<HTMLInputElement>('input[role=switch]')!;
 
-    chave.click();
-    fixture.detectChanges();
-    expect(el().querySelector('iframe')).toBeNull();
-
-    chave.click();
-    fixture.detectChanges();
-    expect(el().querySelector('iframe')).not.toBeNull();
-  });
-
-  it('sem sessão válida, limpa o token e vai para o login', () => {
-    backend.expectOne('/api/users/me').flush(null, { status: 500, statusText: 'Erro' });
-
-    expect(localStorage.getItem('bearerToken')).toBeNull();
-    expect(navegou).toHaveBeenCalledWith(['/login']);
+    expect(linhas().length).toBe(1);
   });
 });

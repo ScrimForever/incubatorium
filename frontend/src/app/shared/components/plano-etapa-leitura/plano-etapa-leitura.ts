@@ -2,7 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, TemplateRef, computed, input } from '@angular/core';
 import { QuillViewComponent } from 'ngx-quill';
 
-import { CLASSE_NOTA, NumeroEtapa, ROTULO_NOTA } from '../../../core/models/questionario';
+import {
+  CLASSE_NOTA,
+  NumeroEtapa,
+  ROTULO_NOTA,
+  ROTULO_TITULACAO,
+} from '../../../core/models/questionario';
 import { formatarQuando } from '../../data-hora';
 import { Icone } from '../icone/icone';
 import { EtapaLida } from '../plano-leitura/etapa-lida';
@@ -24,6 +29,7 @@ export class PlanoEtapaLeitura {
   readonly rodapeEtapa = input<TemplateRef<{ $implicit: NumeroEtapa }> | undefined>(undefined);
 
   protected readonly rotuloNota = ROTULO_NOTA;
+  protected readonly rotuloTitulacao = ROTULO_TITULACAO;
 
   protected readonly quando = formatarQuando;
   protected readonly classeNota = CLASSE_NOTA;

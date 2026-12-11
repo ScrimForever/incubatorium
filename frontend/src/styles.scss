@@ -740,6 +740,123 @@ code {
   margin-left: auto;
 }
 
+/* ===== Padrão das telas de lista (11/12/2026) =====
+   1. .pagina-topo: título e subtítulo à esquerda; ações (Novo, PDFs, Voltar) à direita.
+   2. .filtros: as pílulas de categoria, numa linha própria.
+   3. .busca-barra: cartão com a busca por texto e, se a tela tiver, as datas e
+      Limpar/Filtrar à direita.
+   Depois vem a tabela (.tabela-cartao). */
+.pagina-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.pagina-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pagina-acoes .btn {
+  width: auto;
+  padding: 9px 16px;
+  font-size: 14px;
+}
+
+.pagina-topo + .filtros,
+.pagina-topo ~ .filtros {
+  margin-bottom: 12px;
+}
+
+.busca-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  /* Fundo levemente acinzentado, borda fina e uma sombra de fumaça: a barra se
+     destaca da página sem pesar como um cartão. */
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 18px -8px rgba(15, 23, 42, 0.12);
+}
+
+/* Filtro aplicado: o fundo esverdeado avisa que a lista não está completa. */
+.busca-barra--ativa {
+  background: linear-gradient(180deg, #08f2832b 0%, #f8fafc 100%);
+}
+
+/* Largura fixa em todas as telas, que cabe o placeholder mais longo. */
+.busca-barra .busca-campo {
+  flex: 0 0 360px;
+  max-width: 100%;
+  margin: 0;
+}
+
+.busca-barra .busca-campo input {
+  height: 38px;
+}
+
+.busca-data {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+.busca-data input {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--borda-input);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--texto);
+}
+
+.busca-acoes {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.busca-acoes .btn {
+  width: auto;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .busca-barra .busca-campo {
+    flex: 1 1 100%;
+  }
+
+  .pagina-acoes,
+  .pagina-acoes .btn,
+  .busca-data,
+  .busca-acoes {
+    width: 100%;
+  }
+
+  .pagina-acoes .btn,
+  .busca-acoes .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .busca-data input {
+    flex: 1;
+  }
+}
+
 /* Os dois ícones de visão (lista e calendário), à direita da barra dos filtros —
    Meus horários e Consultorias do incubado. */
 .horarios-visoes {
@@ -1021,6 +1138,42 @@ code {
   font-size: 15px;
   color: var(--texto);
   overflow-wrap: anywhere;
+}
+
+/* Titulação (escolha) e formação (texto) lado a lado na modal do membro. */
+.membro-linha {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.8fr) 1.2fr;
+  gap: 0 14px;
+  align-items: start;
+}
+
+.membro-linha select {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 2px solid var(--borda-input);
+  border-radius: 8px;
+  background: var(--fundo-cartao);
+  font: inherit;
+  font-size: 14px;
+  color: var(--texto);
+}
+
+.membro-linha select:focus {
+  outline: none;
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px rgba(36, 105, 179, 0.12);
+}
+
+.membro-linha select.ng-invalid.ng-touched {
+  border-color: var(--erro-texto);
+}
+
+@media (max-width: 520px) {
+  .membro-linha {
+    grid-template-columns: 1fr;
+  }
 }
 
 .membro-dados {
@@ -2897,4 +3050,200 @@ quill-view .ql-editor {
 .quest--painel .aval-card,
 .quest--painel .aval-card * {
   cursor: not-allowed;
+}
+
+/* Tabela de listagem (Monitoramento, Auditoria, Usuários, Incubados): dentro do
+   cartão neutro. A célula com `data-rotulo` mostra esse rótulo no celular. */
+.tabela-cartao {
+  margin-top: 16px;
+  padding: 0;
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tabela th,
+.tabela td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tabela th {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--texto-suave);
+  background: var(--fundo-app);
+}
+
+.tabela tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Separador entre colunas: traço vertical suave que esvanece em cima e embaixo. */
+.tabela th + th,
+.tabela td + td {
+  background-image: linear-gradient(to bottom, transparent, var(--borda), transparent);
+  background-size: 1px 70%;
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+
+.tabela tbody tr:hover {
+  background: var(--fundo-app);
+}
+
+.tabela-titulo {
+  display: block;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.tabela-titulo:hover {
+  color: var(--azul);
+}
+
+/* Texto longo (navegador, detalhe) quebra em vez de alargar a tabela. */
+.tabela td.tabela-quebra {
+  min-width: 180px;
+  max-width: 320px;
+  white-space: normal;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+/* Título que não é link (a data da Auditoria) não muda de cor nem vira mão. */
+td.tabela-titulo {
+  display: table-cell;
+  cursor: default;
+}
+
+/* Linha cuja conta está aberta no painel ao lado. */
+.tabela tbody tr.tabela-linha--ativa {
+  background: color-mix(in srgb, var(--azul) 6%, #fff);
+}
+
+.tabela-acao .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tabela-botoes {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.tabela small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+/* Larguras: a primeira coluna (o nome) tem piso; a de ação abraça os botões,
+   e o resto se divide pelo conteúdo. Igual em todas as tabelas. */
+.tabela th:first-child,
+.tabela td:first-child {
+  min-width: 220px;
+}
+
+.tabela th.tabela-acao,
+.tabela td.tabela-acao {
+  width: 1%;
+  text-align: left;
+}
+
+.tabela-acao .btn {
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+/* Celular: cada linha vira um cartão empilhado, com o rótulo da coluna ao lado
+   do valor; a tabela larga empurrava a página para fora da tela. */
+@media (max-width: 720px) {
+  .tabela thead {
+    display: none;
+  }
+
+  .tabela,
+  .tabela tbody,
+  .tabela tr,
+  .tabela td {
+    display: block;
+  }
+
+  .tabela td + td {
+    background-image: none;
+  }
+
+  .tabela tr {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .tabela tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tabela td,
+  .tabela td.tabela-quebra,
+  td.tabela-titulo {
+    display: block;
+    max-width: none;
+    padding: 4px 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .tabela td[data-rotulo] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tabela td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    flex: 0 0 96px;
+    font-size: 12px;
+    color: var(--texto-suave);
+  }
+
+  /* E-mail comprido quebra dentro do cartão em vez de sair da tela. */
+  .tabela td[data-rotulo],
+  .tabela small {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tabela-acao {
+    padding-top: 8px;
+    text-align: left;
+  }
+
+  .tabela-acao .btn {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .tabela-botoes {
+    display: grid;
+    width: 100%;
+  }
 }

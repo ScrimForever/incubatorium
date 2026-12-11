@@ -1,59 +1,74 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Minha conta">
-    <h1>Minha conta</h1>
-    <p class="painel-subtitulo">
-      Confira seus dados, altere seu e-mail de acesso ou defina uma senha nova.
-    </p>
+    <div class="conta">
+      <div class="pagina-topo">
+        <div>
+          <h1>Minha conta</h1>
+          <p class="painel-subtitulo">
+            Confira seus dados, altere seu e-mail de acesso ou defina uma senha nova.
+          </p>
+        </div>
+      </div>
 
-    <div class="conta-cartoes">
-      <section class="cartao">
-        <h2>Dados pessoais</h2>
+      <section class="cartao conta-perfil" aria-label="Dados pessoais">
+        <div class="conta-identidade">
+          <span class="conta-avatar" aria-hidden="true">{{ iniciais() }}</span>
+          <div>
+            <p class="conta-nome">{{ dadosPessoais().nome || u.email }}</p>
+            <p class="conta-email-atual">{{ u.email }}</p>
+          </div>
+          <span [class]="'selo conta-papel selo--' + u.role">{{ papel() }}</span>
+        </div>
 
         <!-- Só leitura: a API não deixa a própria pessoa trocar nome nem telefone. -->
-        <div class="form-group">
-          <label for="conta-nome-completo">Nome completo</label>
-          <input
-            id="conta-nome-completo"
-            type="text"
-            [value]="dadosPessoais().nome"
-            placeholder="Não informado"
-            disabled
-          />
+        <div class="conta-grade">
+          <div class="form-group">
+            <label for="conta-nome-completo">Nome completo</label>
+            <input
+              id="conta-nome-completo"
+              type="text"
+              [value]="dadosPessoais().nome"
+              placeholder="Não informado"
+              disabled
+            />
+          </div>
+          <div class="form-group">
+            <label for="conta-telefone">Telefone</label>
+            <input
+              id="conta-telefone"
+              type="text"
+              [value]="dadosPessoais().telefone"
+              placeholder="Não informado"
+              disabled
+            />
+          </div>
         </div>
-        <div class="form-group">
-          <label for="conta-telefone">Telefone</label>
-          <input
-            id="conta-telefone"
-            type="text"
-            [value]="dadosPessoais().telefone"
-            placeholder="Não informado"
-            disabled
-          />
-        </div>
-
         <p class="conta-nota">
           <app-icone nome="ajuda" />
           <span>Para corrigir nome ou telefone, fale com a coordenação.</span>
         </p>
       </section>
 
-      <section class="cartao">
-        <h2>E-mail de acesso</h2>
-
-        @if (erroEmail()) {
-          <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroEmail() }}</div>
-        }
-        @if (sucessoEmail()) {
-          <div class="success-message" role="status">
-            <app-icone nome="sucesso" />{{ sucessoEmail() }}
-          </div>
-        }
+      <section class="cartao conta-secao" aria-labelledby="conta-email-titulo">
+        <div class="conta-secao-texto">
+          <h2 id="conta-email-titulo">E-mail de acesso</h2>
+          <p class="conta-aviso">
+            <app-icone nome="alerta" />
+            <span>O novo e-mail precisa ser confirmado.</span>
+          </p>
+        </div>
 
         <form [formGroup]="formEmail" (ngSubmit)="salvarEmail()" novalidate>
+          @if (erroEmail()) {
+            <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroEmail() }}</div>
+          }
+          @if (sucessoEmail()) {
+            <div class="success-message" role="status">
+              <app-icone nome="sucesso" />{{ sucessoEmail() }}
+            </div>
+          }
           <div class="form-group">
-            <!-- O rótulo fica só para o leitor de tela: quem já diz do que se
-                 trata é o título do cartão, logo acima. -->
-            <label for="conta-email" class="apenas-leitor-tela">E-mail de acesso</label>
+            <label for="conta-email">E-mail</label>
             <input
               id="conta-email"
               type="email"
@@ -70,79 +85,80 @@
               <span class="field-error">Informe um e-mail válido.</span>
             }
           </div>
-
-          <p class="conta-aviso">
-            <app-icone nome="alerta" />
-            <span>O novo e-mail precisa ser confirmado.</span>
-          </p>
-
-          <button type="submit" class="btn btn--azul conta-enviar" [disabled]="salvandoEmail()">
-            {{ salvandoEmail() ? 'Salvando...' : 'Salvar e-mail' }}
-          </button>
+          <div class="conta-acoes">
+            <button type="submit" class="btn btn--azul" [disabled]="salvandoEmail()">
+              {{ salvandoEmail() ? 'Salvando...' : 'Salvar e-mail' }}
+            </button>
+          </div>
         </form>
       </section>
 
-      <section class="cartao">
-        <h2>Alterar senha</h2>
-
-        @if (erroSenha()) {
-          <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroSenha() }}</div>
-        }
-        @if (sucessoSenha()) {
-          <div class="success-message" role="status">
-            <app-icone nome="sucesso" />{{ sucessoSenha() }}
-          </div>
-        }
+      <section class="cartao conta-secao" aria-labelledby="conta-senha-titulo">
+        <div class="conta-secao-texto">
+          <h2 id="conta-senha-titulo">Senha</h2>
+          <p>Use ao menos {{ minPassword }} caracteres.</p>
+        </div>
 
         <form [formGroup]="formSenha" (ngSubmit)="salvarSenha()" novalidate>
-          <div class="form-group">
-            <label for="conta-senha">Nova senha</label>
-            <div class="input-senha">
-              <input
-                id="conta-senha"
-                [type]="showPassword() ? 'text' : 'password'"
-                formControlName="password"
-                autocomplete="new-password"
-                [placeholder]="'Mínimo de ' + minPassword + ' caracteres'"
-              />
-              <app-toggle-senha
-                [visible]="showPassword()"
-                (toggled)="showPassword.set(!showPassword())"
-              />
+          @if (erroSenha()) {
+            <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroSenha() }}</div>
+          }
+          @if (sucessoSenha()) {
+            <div class="success-message" role="status">
+              <app-icone nome="sucesso" />{{ sucessoSenha() }}
             </div>
-            @if (tentouSenha() && formSenha.controls.password.invalid) {
-              <span class="field-error">
-                A senha precisa de ao menos {{ minPassword }} caracteres.
-              </span>
-            }
-          </div>
-
-          <div class="form-group">
-            <label for="conta-senha-repetir">Repetir senha</label>
-            <div class="input-senha">
-              <input
-                id="conta-senha-repetir"
-                [type]="showConfirm() ? 'text' : 'password'"
-                formControlName="confirm"
-                autocomplete="new-password"
-                placeholder="Repita a senha"
-                [class.campo-invalido]="senhasDiferentes()"
-              />
-              <app-toggle-senha
-                [visible]="showConfirm()"
-                (toggled)="showConfirm.set(!showConfirm())"
-              />
+          }
+          <div class="conta-grade">
+            <div class="form-group">
+              <label for="conta-senha">Nova senha</label>
+              <div class="input-senha">
+                <input
+                  id="conta-senha"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  [placeholder]="'Mínimo de ' + minPassword + ' caracteres'"
+                />
+                <app-toggle-senha
+                  [visible]="showPassword()"
+                  (toggled)="showPassword.set(!showPassword())"
+                />
+              </div>
+              @if (tentouSenha() && formSenha.controls.password.invalid) {
+                <span class="field-error">
+                  A senha precisa de ao menos {{ minPassword }} caracteres.
+                </span>
+              }
             </div>
-            @if (tentouSenha() && formSenha.errors?.['passwordsMismatch']) {
-              <span class="field-error">As senhas não conferem.</span>
-            } @else if (tentouSenha() && formSenha.controls.confirm.invalid) {
-              <span class="field-error">Repita a senha.</span>
-            }
-          </div>
 
-          <button type="submit" class="btn btn--verde conta-enviar" [disabled]="salvandoSenha()">
-            {{ salvandoSenha() ? 'Salvando...' : 'Alterar senha' }}
-          </button>
+            <div class="form-group">
+              <label for="conta-senha-repetir">Repetir senha</label>
+              <div class="input-senha">
+                <input
+                  id="conta-senha-repetir"
+                  [type]="showConfirm() ? 'text' : 'password'"
+                  formControlName="confirm"
+                  autocomplete="new-password"
+                  placeholder="Repita a senha"
+                  [class.campo-invalido]="senhasDiferentes()"
+                />
+                <app-toggle-senha
+                  [visible]="showConfirm()"
+                  (toggled)="showConfirm.set(!showConfirm())"
+                />
+              </div>
+              @if (tentouSenha() && formSenha.errors?.['passwordsMismatch']) {
+                <span class="field-error">As senhas não conferem.</span>
+              } @else if (tentouSenha() && formSenha.controls.confirm.invalid) {
+                <span class="field-error">Repita a senha.</span>
+              }
+            </div>
+          </div>
+          <div class="conta-acoes">
+            <button type="submit" class="btn btn--azul" [disabled]="salvandoSenha()">
+              {{ salvandoSenha() ? 'Salvando...' : 'Alterar senha' }}
+            </button>
+          </div>
         </form>
       </section>
     </div>

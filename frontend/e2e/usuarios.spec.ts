@@ -63,6 +63,7 @@ async function criarPelaTela(page: Page): Promise<string> {
 
 async function abrirConta(page: Page, email: string): Promise<void> {
   await page.getByPlaceholder('Buscar por nome ou e-mail').fill(email);
+  await page.getByRole('button', { name: 'Filtrar' }).click();
   await page.getByRole('button', { name: 'Ver conta de Playwright E2E' }).click();
   await expect(page.getByRole('dialog', { name: 'Editar usuário' })).toBeVisible();
 }
@@ -128,6 +129,7 @@ test('admin sem is_superuser não vê o botão Excluir conta', async ({ page, re
     await entrarComo(page, email, SENHA);
     await page.goto('/usuarios');
     await page.getByPlaceholder('Buscar por nome ou e-mail').fill(alvo.email);
+    await page.getByRole('button', { name: 'Filtrar' }).click();
     await page.getByRole('button', { name: /^Ver conta de/ }).click();
     await expect(page.getByRole('dialog', { name: 'Editar usuário' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Excluir conta' })).toHaveCount(0);
@@ -157,7 +159,7 @@ test('troca o papel e desativa a conta, mandando só o que mudou', async ({ page
     is_consultor: false,
     is_incubado: false,
   });
-  const lista = page.locator('.lista-item', { hasText: email });
+  const lista = page.locator('.tabela tbody tr', { hasText: email });
   await expect(lista.getByText('Colaborador')).toBeVisible();
 });
 

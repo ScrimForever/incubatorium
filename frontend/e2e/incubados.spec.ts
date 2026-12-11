@@ -53,9 +53,10 @@ test('colaborador troca a situação de um incubado e abre o plano dele', async 
 
   await entrar(page, 'colaborador');
   await page.goto('/incubados');
-  await page.getByPlaceholder('Buscar por nome, negócio ou e-mail').fill(incubado.email);
+  await page.getByPlaceholder('Buscar por empresa, proponente ou e-mail').fill(incubado.email);
+  await page.getByRole('button', { name: 'Filtrar' }).click();
 
-  const linha = page.locator('.lista-item', { hasText: incubado.email });
+  const linha = page.locator('.tabela tbody tr', { hasText: incubado.email });
   await expect(linha.locator('.selo--ok')).toHaveText('Ativo');
 
   await linha.getByRole('button', { name: `Alterar a situação de ${incubado.email}` }).click();

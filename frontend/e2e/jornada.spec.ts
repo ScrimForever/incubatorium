@@ -115,6 +115,7 @@ test('1. admin cria incubado e dois consultores pela tela', async ({ page }) => 
   await novoUsuario(page, X, 'Xavier', 'avaliador');
   await novoUsuario(page, Y, 'Yara', 'avaliador');
   await page.getByPlaceholder('Buscar por nome ou e-mail').fill('pw.jornada');
+  await page.getByRole('button', { name: 'Filtrar' }).click();
   await print(page, 'admin-usuarios-criados');
 });
 
@@ -133,6 +134,8 @@ test('3. incubado B salva só a etapa 1 em rascunho', async ({ page, request }) 
   await page.getByPlaceholder('Insira o nome do negócio').fill(`Rascunho B ${marca}`);
   // Setor fora das sugestões: o campo aceita o texto digitado.
   await page.locator('#setor_atuacao').fill('Agro');
+  await page.locator('#forma_ingresso').fill('Startup');
+  await page.getByRole('option', { name: 'Startup Campos' }).click();
   const salvou = page.waitForResponse(
     (r) => r.url().endsWith('/api/questionario') && r.request().method() === 'PUT',
   );
@@ -149,6 +152,8 @@ test('4. incubado C preenche as nove etapas com anexos e envia', async ({ page, 
   await page.getByPlaceholder('Insira o nome do negócio').fill(NEGOCIO);
   await page.locator('#setor_atuacao').fill('tecno');
   await page.getByRole('option', { name: 'Tecnologia da informação' }).click();
+  await page.locator('#forma_ingresso').fill('Startup');
+  await page.getByRole('option', { name: 'Startup Campos' }).click();
   await print(page, 'incubadoC-etapa1');
   await proximo(page, 'Canvas');
   await editores(page, 'Canvas');
@@ -158,6 +163,7 @@ test('4. incubado C preenche as nove etapas com anexos e envia', async ({ page, 
   await page.getByRole('button', { name: 'Adicionar membro' }).click();
   const membro = page.getByRole('dialog');
   await membro.getByPlaceholder('Ex.: João Paulo Ferreira').fill('Membro Jornada');
+  await membro.getByLabel(/Titulação/).selectOption('mestrado');
   await membro.getByPlaceholder('Ex.: Engenharia de Produção').fill('Administração');
   await membro.getByPlaceholder('Ex.: joao.ferreira@teccampos.com').fill('membro.j@teccampos.com');
   await membro.getByRole('button', { name: 'Adicionar' }).click();
@@ -186,15 +192,18 @@ test('4. incubado C preenche as nove etapas com anexos e envia', async ({ page, 
 test('5. admin vê os três incubados em situações diferentes', async ({ page }) => {
   await entrar(page, 'admin');
   await page.goto('/planos-de-negocio');
-  const busca = page.getByPlaceholder('Buscar por negócio, proponente ou e-mail');
+  const busca = page.getByPlaceholder('Buscar por empresa, proponente ou e-mail');
   await busca.fill(A);
-  await expect(page.locator('.lista-item').getByText('Não iniciado')).toBeVisible();
+  await busca.press('Enter');
+  await expect(page.locator('.tabela tbody tr').getByText('Não iniciado')).toBeVisible();
   await print(page, 'admin-lista-A-nao-iniciado');
   await busca.fill(B);
-  await expect(page.locator('.lista-item').getByText('Em preenchimento')).toBeVisible();
+  await busca.press('Enter');
+  await expect(page.locator('.tabela tbody tr').getByText('Em preenchimento')).toBeVisible();
   await print(page, 'admin-lista-B-em-preenchimento');
   await busca.fill(C);
-  await expect(page.locator('.lista-item').getByText('Aguardando aprovação')).toBeVisible();
+  await busca.press('Enter');
+  await expect(page.locator('.tabela tbody tr').getByText('Aguardando aprovação')).toBeVisible();
   await print(page, 'admin-lista-C-aguardando');
 });
 
@@ -346,7 +355,7 @@ test('14. coordenação aprova com as nove notas; incubado vê o plano aprovado'
 
 test('15. consultor vê o plano na aba Aprovado; colaborador não vê o plano', async ({ page }) => {
   await entrarComo(page, X, SENHA);
-  await expect(page.locator('.lista-item', { hasText: NEGOCIO })).toBeVisible();
+  await expect(page.locator('.tabela tbody tr', { hasText: NEGOCIO })).toBeVisible();
   await print(page, 'consultorX-aprovado');
 
   await entrar(page, 'colaborador');

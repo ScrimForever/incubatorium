@@ -29,7 +29,7 @@ import { PlanosService } from '../../core/services/planos';
 import { Icone } from '../../shared/components/icone/icone';
 import { Painel } from '../../shared/components/painel/painel';
 import { Videochamada } from '../../shared/components/videochamada/videochamada';
-import { formatarQuando } from '../../shared/data-hora';
+import { formatarQuando, noPeriodo } from '../../shared/data-hora';
 
 /** Uma linha da lista, com tudo o que o template mostra já resolvido. */
 interface Linha {
@@ -97,6 +97,13 @@ export class Consultorias implements OnInit {
 
   protected readonly busca = this.fb.nonNullable.control('');
   private readonly termo = signal('');
+  /** Período pelo dia da consultoria (`aaaa-mm-dd`, vazio = sem limite). */
+  protected readonly desde = signal('');
+  protected readonly ate = signal('');
+  /** Há filtro aplicado: a barra ganha o fundo verde e o Limpar aparece. */
+  protected readonly filtrado = computed(
+    () => !!(this.termo().trim() || this.desde() || this.ate()),
+  );
 
   protected readonly linhas = computed<Linha[]>(() =>
     this.marcadas().map((marcada) => {
@@ -122,8 +129,9 @@ export class Consultorias implements OnInit {
     const termo = this.termo().trim().toLowerCase();
     const visiveis = this.linhas().filter(
       (linha) =>
-        !termo ||
-        `${linha.negocio} ${linha.proponente} ${linha.email}`.toLowerCase().includes(termo),
+        (!termo ||
+          `${linha.negocio} ${linha.proponente} ${linha.email}`.toLowerCase().includes(termo)) &&
+        noPeriodo(linha.marcada.janela.data, this.desde(), this.ate()),
     );
     const porData = new Map<string, Linha[]>();
     for (const linha of visiveis) {
@@ -171,6 +179,25 @@ export class Consultorias implements OnInit {
     );
   });
 
+  /** O que está nos campos de data, antes de Filtrar. */
+  protected readonly desdeCampo = this.fb.nonNullable.control('');
+  protected readonly ateCampo = this.fb.nonNullable.control('');
+
+  /** Aplica busca e período: no botão Filtrar ou no Enter, como na Auditoria. */
+  protected filtrar(evento?: Event): void {
+    evento?.preventDefault();
+    this.termo.set(this.busca.value);
+    this.desde.set(this.desdeCampo.value);
+    this.ate.set(this.ateCampo.value);
+  }
+
+  protected limparFiltros(): void {
+    this.busca.setValue('');
+    this.desdeCampo.setValue('');
+    this.ateCampo.setValue('');
+    this.filtrar();
+  }
+
   ngOnInit(): void {
     this.auth
       .me()
@@ -182,10 +209,6 @@ export class Consultorias implements OnInit {
           void this.router.navigate([APP_ROUTES.login]);
         },
       });
-
-    this.busca.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((valor) => this.termo.set(valor));
 
     // O nome do negócio é conforto: sem os planos, a lista mostra o e-mail.
     this.planos

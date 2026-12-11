@@ -101,3 +101,19 @@
     min-width: 0;
   }
 }
+
+/* Power BI do monitoramento (admin): a visão geral inteira é o painel. */
+.dash-powerbi-quadro {
+  /* Sem moldura: o relatório já tem o seu fundo. */
+  container-type: inline-size;
+
+  iframe {
+    display: block;
+    width: 100%;
+    /* Altura na proporção do relatório (cerca de 2:1) mais a barra do Power BI: com a
+       altura da tela ele sobrava e o Power BI centralizava, com faixas brancas
+       dos lados. */
+    height: calc(49cqw + 60px);
+    border: 0;
+  }
+}

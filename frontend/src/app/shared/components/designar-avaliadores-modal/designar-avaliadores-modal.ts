@@ -78,7 +78,7 @@ export class DesignarAvaliadoresModal implements OnInit {
   protected readonly quantidade = signal(1);
 
   protected readonly negocio = computed(
-    () => this.plano()?.json_questionario?.['1']?.nome_negocio || 'Negócio sem nome',
+    () => this.plano()?.json_questionario?.['1']?.nome_negocio || 'Empresa sem nome',
   );
   protected readonly proponente = computed(
     () => this.plano()?.json_questionario?.['1']?.nome_proponente || 'Proponente não informado',

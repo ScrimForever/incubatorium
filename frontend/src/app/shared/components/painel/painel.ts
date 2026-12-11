@@ -133,6 +133,8 @@ export class Painel {
   readonly user = input.required<SessionUser>();
   /** Rótulo do item de menu correspondente à página atual. */
   readonly ativo = input('');
+  /** Conteúdo sem a largura máxima (painéis embutidos, como o Power BI). */
+  readonly largo = input(false);
 
   protected readonly menuAberto = signal(false);
   protected readonly menu = computed(() => menuPara(this.user().role));

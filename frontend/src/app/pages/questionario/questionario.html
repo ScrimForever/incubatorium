@@ -25,7 +25,8 @@
 }
 
 <ng-template #conteudo>
-  @if (carregado()) {
+  <!-- Na leitura de quem avalia, o Imprimir vai para as ações do topo, junto do Voltar. -->
+  @if (carregado() && (ehProprio() || !ehAvaliacao())) {
     <app-imprimir-plano
       class="quest-imprimir"
       [json]="json()"
@@ -41,13 +42,21 @@
       <span [class]="'selo selo--' + statusPlano()">{{ rotuloStatusPlano() }}</span>
     </p>
   } @else if (ehAvaliacao()) {
-    <a
-      [routerLink]="voltarLista()"
-      class="btn btn--secundario horarios-btn-p"
-      style="margin-bottom: 20px"
-      >{{ ehColaborador() ? '← Incubados' : '← Todos os planos' }}</a
-    >
-    <h1>Plano de negócios</h1>
+    <div class="pagina-topo">
+      <h1>Plano de negócios</h1>
+      <div class="pagina-acoes">
+        @if (carregado()) {
+          <app-imprimir-plano
+            [json]="json()"
+            [dono]="donoDosAnexos()"
+            [pdfDoServidor]="pdfDoServidor()"
+          />
+        }
+        <a [routerLink]="voltarLista()" class="btn btn--secundario">{{
+          ehColaborador() ? '← Incubados' : '← Todos os planos'
+        }}</a>
+      </div>
+    </div>
     @if (ehCoordenacao()) {
       <!-- Situação e ação da coordenação no topo, sem barra fixa no rodapé. -->
       <div class="quest-situacao">
@@ -326,7 +335,13 @@
                 </div>
                 <dl class="membro-dados">
                   <div>
-                    <dt>Formação acadêmica</dt>
+                    <dt>Titulação</dt>
+                    <dd [class.membro-ausente]="!membro.titulacao">
+                      {{ membro.titulacao ? rotuloTitulacao[membro.titulacao] : 'Não informada' }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Formação</dt>
                     <dd>{{ membro.formacao_academica }}</dd>
                   </div>
                   <div>
@@ -668,23 +683,41 @@
               <span class="field-error">Informe o nome.</span>
             }
           </div>
-          <div class="form-group">
-            <label for="membro-formacao"
-              >Formação acadêmica <span class="obrigatorio" aria-hidden="true">*</span></label
-            >
-            <app-campo-sugestoes
-              inputId="membro-formacao"
-              formControlName="formacao_academica"
-              [opcoes]="formacoes"
-              [obrigatorio]="true"
-              [placeholder]="'Ex.: Engenharia de Produção'"
-            />
-            @if (
-              formMembro.controls.formacao_academica.invalid &&
-              formMembro.controls.formacao_academica.touched
-            ) {
-              <span class="field-error">Informe a formação.</span>
-            }
+          <!-- Titulação é escolha fechada: é dela que o monitoramento conta a equipe. -->
+          <div class="membro-linha">
+            <div class="form-group">
+              <label for="membro-titulacao"
+                >Titulação <span class="obrigatorio" aria-hidden="true">*</span></label
+              >
+              <select id="membro-titulacao" aria-required="true" formControlName="titulacao">
+                <option value="" disabled>Selecione</option>
+                @for (t of titulacoes; track t.valor) {
+                  <option [value]="t.valor">{{ t.rotulo }}</option>
+                }
+              </select>
+              @if (formMembro.controls.titulacao.invalid && formMembro.controls.titulacao.touched) {
+                <span class="field-error">Escolha a titulação.</span>
+              }
+            </div>
+            <div class="form-group">
+              <label for="membro-formacao"
+                >Curso / área de formação
+                <span class="obrigatorio" aria-hidden="true">*</span></label
+              >
+              <app-campo-sugestoes
+                inputId="membro-formacao"
+                formControlName="formacao_academica"
+                [opcoes]="formacoes"
+                [obrigatorio]="true"
+                [placeholder]="'Ex.: Engenharia de Produção'"
+              />
+              @if (
+                formMembro.controls.formacao_academica.invalid &&
+                formMembro.controls.formacao_academica.touched
+              ) {
+                <span class="field-error">Informe a formação.</span>
+              }
+            </div>
           </div>
           <div class="form-group">
             <label for="membro-email"

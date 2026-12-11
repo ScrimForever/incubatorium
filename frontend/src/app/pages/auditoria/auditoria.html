@@ -1,6 +1,6 @@
 @if (user(); as u) {
   <app-painel [user]="u" ativo="Auditoria">
-    <div class="auditoria-topo">
+    <div class="pagina-topo">
       <div>
         <h1>Auditoria</h1>
         <p class="painel-subtitulo">
@@ -8,10 +8,10 @@
           mais antigos.
         </p>
       </div>
-      <div class="auditoria-relatorios">
+      <div class="pagina-acoes">
         <button
           type="button"
-          class="btn btn--secundario horarios-btn-p"
+          class="btn btn--secundario"
           [disabled]="baixando() !== null"
           (click)="baixar('acessos-sucesso')"
         >
@@ -20,7 +20,7 @@
         </button>
         <button
           type="button"
-          class="btn btn--secundario horarios-btn-p"
+          class="btn btn--secundario"
           [disabled]="baixando() !== null"
           (click)="baixar('acessos-falha')"
         >
@@ -35,8 +35,22 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="filtrar()">
-      <div class="lista-barra">
-        <div class="form-group lista-busca">
+      <div class="filtros" role="group" aria-label="Filtrar por evento">
+        @for (opcao of filtros; track opcao.valor) {
+          <button
+            type="button"
+            class="filtro"
+            [class.filtro--ativo]="evento() === opcao.valor"
+            [attr.aria-pressed]="evento() === opcao.valor"
+            (click)="trocarEvento(opcao.valor)"
+          >
+            {{ opcao.rotulo }}
+          </button>
+        }
+      </div>
+
+      <div class="busca-barra" [class.busca-barra--ativa]="filtrado()">
+        <div class="form-group busca-campo">
           <label for="aud-email" class="apenas-leitor-tela">E-mail</label>
           <input
             id="aud-email"
@@ -45,36 +59,19 @@
             placeholder="Buscar por e-mail exato"
           />
         </div>
-        <div class="filtros" role="group" aria-label="Filtrar por evento">
-          @for (opcao of filtros; track opcao.valor) {
-            <button
-              type="button"
-              class="filtro"
-              [class.filtro--ativo]="evento() === opcao.valor"
-              [attr.aria-pressed]="evento() === opcao.valor"
-              (click)="trocarEvento(opcao.valor)"
-            >
-              {{ opcao.rotulo }}
-            </button>
-          }
-        </div>
-      </div>
-
-      <div class="auditoria-periodo">
-        <span class="auditoria-periodo-rotulo"><app-icone nome="agenda" />Período</span>
-        <label class="auditoria-data">
+        <label class="busca-data">
           <span>De</span>
           <input type="date" formControlName="desde" />
         </label>
-        <label class="auditoria-data">
+        <label class="busca-data">
           <span>Até</span>
           <input type="date" formControlName="ate" />
         </label>
-        <div class="auditoria-acoes">
-          <button type="button" class="btn btn--secundario horarios-btn-p" (click)="limpar()">
-            Limpar
-          </button>
-          <button type="submit" class="btn btn--azul horarios-btn-p">Filtrar</button>
+        <div class="busca-acoes">
+          @if (filtrado()) {
+            <button type="button" class="btn btn--secundario" (click)="limpar()">Limpar</button>
+          }
+          <button type="submit" class="btn btn--azul">Filtrar</button>
         </div>
       </div>
     </form>
@@ -91,31 +88,37 @@
         Nenhum acesso com esses filtros.
       </p>
     } @else if (linhas().length) {
-      <ul class="lista">
-        @for (linha of linhas(); track linha.id) {
-          <li class="lista-item">
-            <span class="lista-identidade">
-              <span class="lista-titulo">{{ linha.email }}</span>
-              <span class="lista-secundaria">
-                <app-icone nome="relogio" />
-                {{ linha.quando }}
-                @if (linha.ip) {
-                  · IP {{ linha.ip }}
-                }
-                @if (linha.navegador) {
-                  · {{ linha.navegador }}
-                }
-              </span>
-            </span>
-            <span class="lista-meta">
-              <span [class]="linha.classeEvento">{{ linha.rotuloEvento }}</span>
-              @if (linha.detalhe) {
-                <span class="lista-detalhe">{{ linha.detalhe }}</span>
-              }
-            </span>
-          </li>
-        }
-      </ul>
+      <div class="cartao tabela-cartao">
+        <table class="tabela">
+          <caption class="apenas-leitor-tela">
+            Histórico de acessos
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Quando</th>
+              <th scope="col">E-mail</th>
+              <th scope="col">Evento</th>
+              <th scope="col">IP</th>
+              <th scope="col">Navegador</th>
+              <th scope="col">Detalhe</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (linha of linhas(); track linha.id) {
+              <tr>
+                <td class="tabela-titulo">{{ linha.quando }}</td>
+                <td data-rotulo="E-mail">{{ linha.email }}</td>
+                <td data-rotulo="Evento">
+                  <span [class]="linha.classeEvento">{{ linha.rotuloEvento }}</span>
+                </td>
+                <td data-rotulo="IP">{{ linha.ip || '—' }}</td>
+                <td data-rotulo="Navegador" class="tabela-quebra">{{ linha.navegador || '—' }}</td>
+                <td data-rotulo="Detalhe" class="tabela-quebra">{{ linha.detalhe || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
       <nav class="auditoria-paginas" aria-label="Páginas do histórico">
         <button
           type="button"

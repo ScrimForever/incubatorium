@@ -79,6 +79,10 @@ export class Auditoria implements OnInit {
   /** Busca e período só valem ao clicar em Filtrar — cada mudança é uma ida à API. */
   protected readonly form = this.fb.nonNullable.group({ email: '', desde: '', ate: '' });
   private readonly aplicado = signal({ email: '', desde: '', ate: '' });
+  /** Há filtro aplicado: a barra ganha o fundo verde e o Limpar aparece. */
+  protected readonly filtrado = computed(() =>
+    Object.values(this.aplicado()).some((v) => !!v.trim()),
+  );
 
   /** Qual PDF está sendo gerado; o de sucesso passa de 400 KB e demora. */
   protected readonly baixando = signal<RelatorioAcessos | null>(null);

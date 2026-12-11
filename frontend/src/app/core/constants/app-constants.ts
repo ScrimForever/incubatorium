@@ -26,8 +26,10 @@ export const APP_ROUTES = {
   planoDoIncubado: (email: string): string => `/incubados/${email}`,
   /** Histórico de acessos e relatórios em PDF, só para a coordenação. */
   auditoria: '/auditoria',
-  /** Acompanhamento dos incubados aprovados (por ora, o painel do sistema antigo). */
+  /** Monitoramentos semestrais: a tabela por empresa e o formulário de uma delas. */
   monitoramento: '/monitoramento',
+  /** Sem escapar o e-mail: ver `planoDe`. */
+  monitoramentoDe: (email: string): string => `/monitoramento/${email}`,
   /** Agenda de consultoria do consultor: abrir, editar e cancelar horários. */
   meusHorarios: '/meus-horarios',
   /** O formulário de abrir agenda; publicar volta para Meus horários. */
@@ -73,3 +75,34 @@ export const STORAGE_TOKEN_KEY = 'bearerToken';
  */
 export const MONITORAMENTO_POWERBI_URL =
   'https://app.powerbi.com/view?r=eyJrIjoiNGViN2IwYjMtYjU1Yi00MzMzLTg2MmUtYWRjZjhjOWVlYTAyIiwidCI6IjkwOTc0ZDJiLWJlNGEtNDZmNS1iYzNkLWFlYzIzNjQ1MDk2OCJ9&pageName=2894d430047b0f7d84fc';
+
+/** As 27 UFs, fixas: a lista não muda e não vale uma chamada ao IBGE. */
+export const UFS: readonly { sigla: string; nome: string }[] = [
+  ['AC', 'Acre'],
+  ['AL', 'Alagoas'],
+  ['AP', 'Amapá'],
+  ['AM', 'Amazonas'],
+  ['BA', 'Bahia'],
+  ['CE', 'Ceará'],
+  ['DF', 'Distrito Federal'],
+  ['ES', 'Espírito Santo'],
+  ['GO', 'Goiás'],
+  ['MA', 'Maranhão'],
+  ['MT', 'Mato Grosso'],
+  ['MS', 'Mato Grosso do Sul'],
+  ['MG', 'Minas Gerais'],
+  ['PA', 'Pará'],
+  ['PB', 'Paraíba'],
+  ['PR', 'Paraná'],
+  ['PE', 'Pernambuco'],
+  ['PI', 'Piauí'],
+  ['RJ', 'Rio de Janeiro'],
+  ['RN', 'Rio Grande do Norte'],
+  ['RS', 'Rio Grande do Sul'],
+  ['RO', 'Rondônia'],
+  ['RR', 'Roraima'],
+  ['SC', 'Santa Catarina'],
+  ['SP', 'São Paulo'],
+  ['SE', 'Sergipe'],
+  ['TO', 'Tocantins'],
+].map(([sigla, nome]) => ({ sigla, nome }));

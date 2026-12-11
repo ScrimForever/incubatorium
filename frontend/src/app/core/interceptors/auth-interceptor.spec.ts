@@ -42,4 +42,14 @@ describe('authInterceptor', () => {
     req.flush({});
     await promessa;
   });
+
+  it('não manda o token para API de fora (IBGE, ViaCEP)', async () => {
+    vi.spyOn(tokenStore, 'get').mockReturnValue('meu-jwt');
+    const url = 'https://viacep.com.br/ws/28013602/json/';
+    const promessa = firstValueFrom(client.get(url));
+    const req = http.expectOne(url);
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({});
+    await promessa;
+  });
 });

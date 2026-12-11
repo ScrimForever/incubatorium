@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
-import { APP_ROUTES, MIN_PASSWORD_LENGTH } from '../../core/constants/app-constants';
+import { APP_ROUTES, MIN_PASSWORD_LENGTH, ROLE_LABEL } from '../../core/constants/app-constants';
 import { ApiError, SessionUser } from '../../core/models/auth';
 import { Auth } from '../../core/services/auth';
 import { Icone } from '../../shared/components/icone/icone';
@@ -51,6 +51,20 @@ export class MinhaConta implements OnInit {
       nome: [user?.nome, user?.sobrenome].filter((parte) => parte?.trim()).join(' '),
       telefone: mascararValorSalvo('telefone', user?.telefone ?? ''),
     };
+  });
+
+  /** Iniciais do avatar: nome e sobrenome, ou a primeira letra do e-mail. */
+  protected readonly iniciais = computed(() => {
+    const partes = this.dadosPessoais().nome.split(' ').filter(Boolean);
+    if (partes.length) {
+      return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+    }
+    return (this.user()?.email[0] ?? '?').toUpperCase();
+  });
+
+  protected readonly papel = computed(() => {
+    const role = this.user()?.role;
+    return role ? ROLE_LABEL[role] : '';
   });
 
   /**

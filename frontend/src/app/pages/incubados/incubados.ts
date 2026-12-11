@@ -78,6 +78,8 @@ export class Incubados implements OnInit {
   protected readonly filtro = signal<SituacaoIncubacao | 'todos'>('todos');
   protected readonly busca = this.fb.nonNullable.control('');
   private readonly termo = signal('');
+  /** Há filtro aplicado: a barra ganha o fundo verde e o Limpar aparece. */
+  protected readonly filtrado = computed(() => !!this.termo().trim());
   private readonly resumos = signal<IncubadoResumo[]>([]);
   /** Nome e negócio vêm da etapa 1 do plano; o painel do backend só traz o e-mail. */
   private readonly nomes = signal(new Map<string, PlanoResumo>());
@@ -133,11 +135,19 @@ export class Incubados implements OnInit {
   private readonly escolhida = signal<SituacaoIncubacao>('ativo');
   protected readonly semMudanca = computed(() => this.escolhida() === this.alterando()?.situacao);
 
+  /** Aplica a busca: no botão Filtrar ou no Enter, como na Auditoria. */
+  protected filtrar(evento?: Event): void {
+    evento?.preventDefault();
+    this.termo.set(this.busca.value);
+    this.pagina.set(1);
+  }
+
+  protected limparFiltros(): void {
+    this.busca.setValue('');
+    this.filtrar();
+  }
+
   ngOnInit(): void {
-    this.busca.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => {
-      this.termo.set(v);
-      this.pagina.set(1);
-    });
     this.novaSituacao.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((v) => this.escolhida.set(v));
