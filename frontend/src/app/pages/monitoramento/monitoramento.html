@@ -10,14 +10,6 @@
       </div>
     </div>
 
-    <div class="lista-aviso mon-previa" role="note">
-      <app-icone nome="alerta" />
-      <span>
-        Prévia do módulo: a API ainda não grava monitoramentos, então a contagem está zerada para
-        todas as empresas.
-      </span>
-    </div>
-
     <form
       class="busca-barra"
       [class.busca-barra--ativa]="filtrado()"
@@ -85,12 +77,16 @@
                     }
                   </span>
                 </td>
-                <td data-rotulo="Último">—</td>
+                <td data-rotulo="Último">{{ l.ultimo || '—' }}</td>
                 <td class="tabela-acao">
-                  <a class="btn btn--azul" [routerLink]="l.rota">
-                    <app-icone nome="lapis" />
-                    Registrar {{ l.proximo }}º
-                  </a>
+                  @if (l.completo) {
+                    <span class="mon-completo">Concluídos</span>
+                  } @else {
+                    <a class="btn btn--azul" [routerLink]="l.rota">
+                      <app-icone nome="lapis" />
+                      Registrar {{ l.proximo }}º
+                    </a>
+                  }
                 </td>
               </tr>
             }

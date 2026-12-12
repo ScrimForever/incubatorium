@@ -68,6 +68,8 @@ export const JITSI_DOMINIO = 'meet.jit.si';
 
 /** Chave do bearer token no localStorage. */
 export const STORAGE_TOKEN_KEY = 'bearerToken';
+/** Prefixo do rascunho do monitoramento no navegador; a chave leva o e-mail da empresa. */
+export const STORAGE_RASCUNHO_MONITORAMENTO = 'monitoramento-rascunho:';
 
 /**
  * Painel Power BI público do sistema antigo, com o monitoramento dos incubados.

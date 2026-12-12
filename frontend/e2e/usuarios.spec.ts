@@ -117,8 +117,7 @@ test('admin sem is_superuser não vê o botão Excluir conta', async ({ page, re
     data: {
       email,
       password: SENHA,
-      nome: 'Admin',
-      sobrenome: 'Comum',
+      nome_completo: 'Admin Comum',
       telefone: '22999990000',
       is_admin: true,
     },
@@ -159,7 +158,7 @@ test('troca o papel e desativa a conta, mandando só o que mudou', async ({ page
     is_consultor: false,
     is_incubado: false,
   });
-  const lista = page.locator('.tabela tbody tr', { hasText: email });
+  const lista = page.locator('.lista-item', { hasText: email });
   await expect(lista.getByText('Colaborador')).toBeVisible();
 });
 
@@ -168,12 +167,14 @@ test('telefone abre formatado na edição e não conta como mudança', async ({ 
   await abrirConta(page, email);
   const modal = page.getByRole('dialog', { name: 'Editar usuário' });
   await expect(modal.getByPlaceholder('(##) #####-####')).toHaveValue('(22) 99999-0000');
-  // Um campo só: mudou o sobrenome, e só ele vai no PATCH.
+  // Um campo só: mudou o nome, e só ele vai no PATCH.
   await expect(modal.getByLabel('Nome completo')).toHaveValue('Playwright E2E');
   await modal.getByLabel('Nome completo').fill('Playwright E2E Editado');
   const salvou = page.waitForResponse(
     (r) => r.url().includes('/api/usuarios/') && r.request().method() === 'PATCH',
   );
   await modal.getByRole('button', { name: 'Salvar alterações' }).click();
-  expect((await salvou).request().postDataJSON()).toEqual({ sobrenome: 'E2E Editado' });
+  expect((await salvou).request().postDataJSON()).toEqual({
+    nome_completo: 'Playwright E2E Editado',
+  });
 });

@@ -16,14 +16,6 @@
       @if (mensagemErro()) {
         <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>
       } @else if (empresa(); as emp) {
-        <div class="lista-aviso mon-previa" role="note">
-          <app-icone nome="alerta" />
-          <span>
-            Prévia do módulo: a API ainda não tem rota de monitoramento, então as respostas não são
-            gravadas e o envio está travado.
-          </span>
-        </div>
-
         <div class="quest-topo">
           <div class="quest-progresso">
             <div class="quest-barra"><span [style.width.%]="progresso()"></span></div>
@@ -52,6 +44,23 @@
             }
           </nav>
         </div>
+
+        @if (rascunho(); as r) {
+          <div class="mon-rascunho" role="status">
+            <p>
+              Há um rascunho deste monitoramento guardado neste navegador em
+              {{ rascunhoQuando(r) }}, parado na etapa {{ r.etapa }}.
+            </p>
+            <div class="mon-rascunho-acoes">
+              <button type="button" class="btn btn--secundario" (click)="descartarRascunho()">
+                Descartar
+              </button>
+              <button type="button" class="btn btn--azul" (click)="continuarRascunho()">
+                Continuar de onde parei
+              </button>
+            </div>
+          </div>
+        }
 
         @if (faltamNaEtapa()) {
           <div class="error-message" role="alert">
@@ -89,6 +98,9 @@
 
           <div class="mon-grade">
             @for (v of campos(); track v.campo.nome) {
+              @if (v.campo.secao) {
+                <h3 class="mon-secao">{{ v.campo.secao }}</h3>
+              }
               @switch (v.campo.tipo) {
                 @case ('municipio') {
                   <fieldset
@@ -174,11 +186,6 @@
 
                 @case ('aviso') {
                   <p class="mon-aviso mon-largo">{{ v.campo.rotulo }}</p>
-                  @if (v.campo.nome === 'titulacao_aviso' && avisoSoma()) {
-                    <p class="mon-aviso mon-aviso--alerta mon-largo" role="status">
-                      <app-icone nome="alerta" />{{ avisoSoma() }}
-                    </p>
-                  }
                 }
 
                 @case ('escolha') {
@@ -427,6 +434,10 @@
           </div>
         </section>
 
+        @if (erroEnvio()) {
+          <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroEnvio() }}</div>
+        }
+
         <div class="quest-acoes">
           @if (!ehPrimeira()) {
             <button type="button" class="btn btn--azul" (click)="voltar()">Voltar</button>
@@ -436,10 +447,10 @@
               <button
                 type="button"
                 class="btn btn--verde"
-                disabled
-                title="Aguarda a rota de monitoramento no backend."
+                [disabled]="enviando()"
+                (click)="enviar()"
               >
-                <app-icone nome="cadeado" /> Enviar monitoramento
+                {{ enviando() ? 'Enviando…' : 'Enviar monitoramento' }}
               </button>
             } @else {
               <button type="button" class="btn btn--verde" (click)="avancar()">Próximo</button>
@@ -449,4 +460,56 @@
       }
     </div>
   </app-painel>
+}
+
+@if (confirmandoEnvio()) {
+  <div class="overlay">
+    <div
+      #dialogoEnvio
+      class="modal"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="mon-envio-titulo"
+      aria-describedby="mon-envio-texto"
+      tabindex="-1"
+    >
+      <header class="modal-header">
+        <h2 id="mon-envio-titulo">Enviar monitoramento</h2>
+        <button
+          type="button"
+          class="close"
+          aria-label="Fechar"
+          [disabled]="enviando()"
+          (click)="cancelarEnvio()"
+        >
+          &times;
+        </button>
+      </header>
+      <div class="modal-body" id="mon-envio-texto">
+        <p>
+          Você vai registrar o <strong>{{ numeroMonitoramento() }}º monitoramento</strong> de
+          <strong>{{ empresa()?.nome_negocio || 'esta empresa' }}</strong>.
+        </p>
+        <p>Depois de enviado, ele não pode ser editado nem desfeito por aqui.</p>
+      </div>
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn btn--secundario"
+          [disabled]="enviando()"
+          (click)="cancelarEnvio()"
+        >
+          Voltar e conferir
+        </button>
+        <button
+          type="button"
+          class="btn btn--verde"
+          [disabled]="enviando()"
+          (click)="confirmarEnvio()"
+        >
+          {{ enviando() ? 'Enviando…' : 'Enviar monitoramento' }}
+        </button>
+      </footer>
+    </div>
+  </div>
 }

@@ -128,8 +128,7 @@ export async function criarConta(
     data: {
       email,
       password: SENHA,
-      nome: papel === 'incubado' ? 'Incubado' : 'Consultor',
-      sobrenome: 'PW',
+      nome_completo: `${papel === 'incubado' ? 'Incubado' : 'Consultor'} PW`,
       telefone: '22999990000',
       [`is_${papel}`]: true,
     },

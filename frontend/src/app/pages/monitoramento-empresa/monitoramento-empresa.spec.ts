@@ -1,4 +1,4 @@
-import { ETAPAS_MONITORAMENTO, equipeDoPlano, somaDaEquipe } from './etapas';
+import { ETAPAS_MONITORAMENTO } from './etapas';
 import type { MockInstance } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -10,8 +10,7 @@ import { MonitoramentoEmpresa } from './monitoramento-empresa';
 const ADMIN = {
   id: 'adm',
   email: 'admin@teccampos.com',
-  nome: 'Ana',
-  sobrenome: 'Souza',
+  nome_completo: 'Ana Souza',
   is_active: true,
   is_superuser: false,
   is_verified: true,
@@ -57,15 +56,34 @@ describe('MonitoramentoEmpresa', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  function carregar(planos: unknown[] = [PLANO], equipe: unknown[] = []): void {
+  function carregar(
+    planos: unknown[] = [PLANO],
+    equipe: unknown[] = [],
+    documentos: unknown[] = [],
+  ): void {
     backend.match('/api/users/me').forEach((r) => r.flush(ADMIN));
     backend.match('/api/users/me').forEach((r) => r.flush(ADMIN));
-    backend.expectOne('/api/questionario/todos').flush(planos);
+    // Só o plano da empresa: a lista de planos não é pedida.
+    backend.expectNone('/api/questionario/todos');
+    const plano = planos[0] as typeof PLANO | undefined;
     backend
-      .match((r) => r.url.endsWith('/plano'))
-      .forEach((r) => r.flush({ ...PLANO, json_questionario: { '4': { equipe } } }));
+      .expectOne('/api/usuarios/dona%40acme.com/plano')
+      .flush(
+        plano
+          ? { ...plano, json_questionario: { ...plano.json_questionario, '4': { equipe } } }
+          : { ...PLANO, status_questionario: 'pendente' },
+      );
+    backend.expectOne('/api/monitoramento/todos').flush(documentos);
     fixture.detectChanges();
   }
+
+  const registros = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      numero: i + 1,
+      respostas: {},
+      enviado_em: '2026-06-01T00:00:00Z',
+      enviado_por: 'x@x.com',
+    }));
 
   function titulo(): string {
     return el().querySelector('#mon-titulo')?.textContent?.trim() ?? '';
@@ -173,56 +191,122 @@ describe('MonitoramentoEmpresa', () => {
     expect(el().querySelector('#mon-lucro_valor')).toBeNull();
   });
 
-  it('equipe e titulação vêm preenchidas pela etapa 4 do plano, e podem ser trocadas', () => {
+  it('o que a tela preenche sozinha não conta como alteração; a resposta da pessoa conta', () => {
+    carregar();
+    const c = fixture.componentInstance;
+    expect(c.temAlteracoes()).toBe(false);
+    expect(localStorage.getItem('monitoramento-rascunho:dona@acme.com')).toBeNull();
+    digitar('avaliador', 'Bia');
+    expect(c.temAlteracoes()).toBe(true);
+  });
+
+  it('guarda o rascunho no navegador e oferece continuar ao reabrir', () => {
+    localStorage.setItem(
+      'monitoramento-rascunho:dona@acme.com',
+      JSON.stringify({
+        numero: 1,
+        etapa: 3,
+        respostas: { avaliador: 'Bia', processos: 'Integral' },
+        salvo_em: '2026-12-12T10:00:00Z',
+      }),
+    );
+    carregar();
+    expect(el().querySelector('.mon-rascunho')?.textContent).toContain('etapa 3');
+    const continuar = [...el().querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Continuar de onde parei'),
+    )!;
+    continuar.click();
+    fixture.detectChanges();
+    expect(titulo()).toBe('Eixo Gestão');
+    expect(el().querySelector('.mon-rascunho')).toBeNull();
+    const c = fixture.componentInstance as unknown as { respostas: () => Record<string, string> };
+    expect(c.respostas()['avaliador']).toBe('Bia');
+    expect(c.respostas()['processos']).toBe('Integral');
+  });
+
+  it('rascunho de um número que já foi enviado é apagado, sem oferta', () => {
+    localStorage.setItem(
+      'monitoramento-rascunho:dona@acme.com',
+      JSON.stringify({ numero: 1, etapa: 2, respostas: {}, salvo_em: '2026-12-12T10:00:00Z' }),
+    );
     carregar(
       [PLANO],
+      [],
       [
-        { formacao_academica: 'Administração' },
-        { formacao_academica: 'Mestrado em Economia' },
-        { formacao_academica: '' },
+        {
+          id: 1,
+          status_monitoramento: 'iniciado',
+          json_monitoramento: { empresas: { 'dona@acme.com': registros(1) } },
+        },
       ],
     );
+    expect(el().querySelector('.mon-rascunho')).toBeNull();
+    expect(localStorage.getItem('monitoramento-rascunho:dona@acme.com')).toBeNull();
+  });
+
+  it('a etapa vem em blocos com subtítulo e não pergunta mais equipe nem titulação', () => {
+    carregar([PLANO], [{ formacao_academica: 'Administração' }]);
     const c = fixture.componentInstance as unknown as {
       respostas: () => Record<string, string>;
+      numero: { set: (n: number) => void };
     };
-    expect(c.respostas()['equipe_total']).toBe('3');
-    expect(c.respostas()['titulacao_graduados']).toBe('1');
-    expect(c.respostas()['titulacao_mestres']).toBe('1');
-    expect(c.respostas()['titulacao_ensino_medio']).toBe('1');
-    expect(c.respostas()['titulacao_doutores']).toBe('0');
-    // Toda resposta pré-preenchida tem de cair num campo que existe: foi o que
-    // deixou a titulação em "Selecione" com o nome errado das chaves.
+    c.numero.set(2);
+    fixture.detectChanges();
+    const blocos = [...el().querySelectorAll('.mon-secao')].map((h) => h.textContent?.trim());
+    expect(blocos).toEqual(['Equipe', 'P&D e treinamento', 'Avaliação do eixo']);
+    expect(el().querySelector('#mon-equipe_total')).toBeNull();
+    // Toda resposta pré-preenchida tem de cair num campo que existe.
     const nomes = ETAPAS_MONITORAMENTO.flatMap((e) => e.campos.map((x) => x.nome));
     for (const chave of Object.keys(c.respostas())) {
       expect(nomes).toContain(chave);
     }
   });
 
+  it('o avaliador vem do nome completo da conta, e o número segue os já enviados', () => {
+    carregar(
+      [PLANO],
+      [],
+      [
+        {
+          id: 1,
+          status_monitoramento: 'iniciado',
+          json_monitoramento: { empresas: { 'dona@acme.com': registros(2) } },
+        },
+      ],
+    );
+    const c = fixture.componentInstance as unknown as {
+      respostas: () => Record<string, string>;
+    };
+    expect(c.respostas()['avaliador']).toBe('Ana Souza');
+    expect(el().textContent).toContain('3º de 6');
+  });
+
+  it('empresa com os seis monitoramentos não abre o formulário', () => {
+    carregar(
+      [PLANO],
+      [],
+      [
+        {
+          id: 1,
+          status_monitoramento: 'iniciado',
+          json_monitoramento: { empresas: { 'dona@acme.com': registros(6) } },
+        },
+      ],
+    );
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain('seis monitoramentos');
+  });
+
+  it('enviar com etapa incompleta não grava', () => {
+    carregar();
+    (fixture.componentInstance as unknown as { enviar(): void }).enviar();
+    backend.expectNone('/api/monitoramento');
+  });
+
   it('sem sessão válida, limpa o token e vai para o login', () => {
     backend.expectOne('/api/users/me').flush(null, { status: 500, statusText: 'Erro' });
-    backend.match('/api/questionario/todos');
+    backend.match(() => true);
 
     expect(localStorage.getItem('bearerToken')).toBeNull();
     expect(navegou).toHaveBeenCalledWith(['/login']);
-  });
-});
-
-describe('equipe do plano pela titulação', () => {
-  it('conta pela titulação escolhida e deduz só o membro antigo', () => {
-    const r = equipeDoPlano([
-      { titulacao: 'doutorado', formacao_academica: 'Agronomia' },
-      { titulacao: 'tecnico', formacao_academica: 'Mestrado em Economia' },
-      { formacao_academica: 'Mestrado em Física' },
-    ]);
-    expect(r['titulacao_doutores']).toBe('1');
-    expect(r['titulacao_tecnico']).toBe('1');
-    expect(r['titulacao_mestres']).toBe('1');
-    expect(somaDaEquipe(r)).toBe('');
-  });
-
-  it('avisa quando a soma não bate com o total', () => {
-    const r = { ...equipeDoPlano([{ titulacao: 'graduacao', formacao_academica: 'x' }]) };
-    r['titulacao_tecnico'] = '5';
-    expect(somaDaEquipe(r)).toContain('(6)');
   });
 });
