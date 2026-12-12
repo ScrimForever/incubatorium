@@ -15,6 +15,14 @@
   border-color: var(--sucesso-texto);
   background: var(--sucesso-fundo);
   color: var(--sucesso-texto);
+  text-decoration: none;
+}
+
+/* O selo enviado é link para o registro: o realce mostra que dá para clicar. */
+a.mon-marca--feita:hover,
+a.mon-marca--feita:focus-visible {
+  background: var(--sucesso-texto);
+  color: #fff;
 }
 
 .mon-completo {

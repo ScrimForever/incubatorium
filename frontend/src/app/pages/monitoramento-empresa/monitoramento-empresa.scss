@@ -364,25 +364,31 @@
   color: #92400e;
 }
 
-/* Rascunho guardado no navegador: oferta discreta acima do cartão. */
-.mon-rascunho {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--borda);
-  border-radius: 10px;
-  background: #fff;
+/* Título da etapa acima dos subtítulos dos blocos: sem isso os dois tinham o mesmo peso. */
+.mon-cartao h2 {
+  font-size: 19px;
+  margin-bottom: 18px;
 }
 
-.mon-rascunho p {
+/* No celular o campo aberto pelo "Sim" vai para a linha de baixo, na largura do cartão. */
+@media (max-width: 760px) {
+  .form-group .mon-inline {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    margin: 4px 0 0;
+    white-space: normal;
+  }
+
+  .form-group .mon-inline input {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+/* Só agrupa os campos para travá-los na leitura: sem moldura nem recuo. */
+.mon-travado {
+  min-width: 0;
   margin: 0;
-}
-
-.mon-rascunho-acoes {
-  display: flex;
-  gap: 8px;
+  padding: 0;
+  border: 0;
 }

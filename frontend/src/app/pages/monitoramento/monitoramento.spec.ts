@@ -105,6 +105,20 @@ describe('Monitoramento (tabela)', () => {
     expect(beta.querySelectorAll('.mon-marca--feita').length).toBe(0);
   });
 
+  it('o nome da empresa não é link; cada selo enviado abre o registro em leitura', () => {
+    carregar();
+    const [alfa] = linhas();
+    expect(alfa.querySelector('.tabela-titulo')?.tagName).toBe('SPAN');
+    const selos = Array.from(alfa.querySelectorAll<HTMLAnchorElement>('a.mon-marca'));
+    expect(selos.map((a) => a.getAttribute('href'))).toEqual([
+      '/monitoramento/a@x.com/1',
+      '/monitoramento/a@x.com/2',
+    ]);
+    expect(selos[1].getAttribute('aria-label')).toBe('Ver o 2º monitoramento, de 10/12/2026');
+    // O 3º ainda não foi feito: selo sem link.
+    expect(alfa.querySelectorAll('span.mon-marca').length).toBe(4);
+  });
+
   it('a busca filtra por empresa', () => {
     carregar();
     const busca = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(

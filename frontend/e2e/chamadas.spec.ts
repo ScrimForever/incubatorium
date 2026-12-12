@@ -38,6 +38,11 @@ const ORCAMENTO: Record<string, Record<string, string[]>> = {
       `GET /usuarios/${EMPRESA}/plano`, // aprovado? nome, CNPJ, forma de ingresso
       'GET /monitoramento/todos', // número deste monitoramento
     ],
+    [`/monitoramento/${EMPRESA}/1`]: [
+      ME,
+      // o registro enviado traz startup, proponente e CNPJ: o plano não é pedido
+      'GET /monitoramento/todos',
+    ],
     '/auditoria': [ME, 'GET /auditoria/acessos?limite=20&deslocamento=0'],
     '/minha-conta': [ME],
   },

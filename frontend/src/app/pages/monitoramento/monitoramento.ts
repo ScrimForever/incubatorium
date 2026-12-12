@@ -35,13 +35,15 @@ interface LinhaMonitoramento {
   /** Data do último enviado, já formatada; vazio se nenhum. */
   readonly ultimo: string;
   readonly completo: boolean;
-  readonly marcas: readonly boolean[];
+  /** Um selo por monitoramento do programa; o enviado leva a rota de leitura e a data. */
+  readonly marcas: readonly { numero: number; rota: string | null; data: string }[];
   readonly proximo: number;
 }
 
 /**
  * A tabela de monitoramentos: uma linha por empresa com plano aprovado (quem está
- * incubado). Clicar abre o formulário da empresa; a contagem vem do documento
+ * incubado). "Registrar" abre o próximo para preencher; cada selo enviado abre
+ * aquele registro só para leitura; a contagem vem do documento
  * único de monitoramento (`MonitoramentoService`).
  */
 @Component({
@@ -84,7 +86,14 @@ export class Monitoramento implements OnInit {
           feitos,
           ultimo: ultimo ? new Date(ultimo).toLocaleDateString('pt-BR') : '',
           completo: feitos >= TOTAL_MONITORAMENTOS,
-          marcas: Array.from({ length: TOTAL_MONITORAMENTOS }, (_, i) => i < feitos),
+          marcas: Array.from({ length: TOTAL_MONITORAMENTOS }, (_, i) => {
+            const r = lista.find((x) => x.numero === i + 1);
+            return {
+              numero: i + 1,
+              rota: r ? APP_ROUTES.monitoramentoVer(p.usuario_email, r.numero) : null,
+              data: r ? new Date(r.enviado_em).toLocaleDateString('pt-BR') : '',
+            };
+          }),
           proximo: feitos + 1,
         };
       })

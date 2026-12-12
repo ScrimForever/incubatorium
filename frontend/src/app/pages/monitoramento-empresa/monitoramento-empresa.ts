@@ -20,11 +20,7 @@ import { Router, RouterLink } from '@angular/router';
 import { formatarCep } from '../../shared/directives/mascara';
 import { forkJoin } from 'rxjs';
 
-import {
-  APP_ROUTES,
-  STORAGE_RASCUNHO_MONITORAMENTO,
-  UFS,
-} from '../../core/constants/app-constants';
+import { APP_ROUTES, UFS } from '../../core/constants/app-constants';
 import { ComAlteracoes } from '../../core/guards/saida-guard';
 import { focarSemRolar, rolarAte, rolarAteCampo } from '../../shared/rolagem/rolagem';
 import { PlanoResumo } from '../../core/models/plano';
@@ -94,6 +90,15 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
 
   /** :email da URL — o dono do plano aprovado (withComponentInputBinding). */
   readonly email = input('');
+  /**
+   * :registro da URL — o número de um monitoramento já enviado. Com ele a tela só
+   * mostra aquele registro, como foi gravado; sem ele, abre o próximo para preencher.
+   */
+  readonly registro = input('');
+  protected readonly leitura = computed(() => !!this.registro());
+  /** Quando e por quem o registro aberto em leitura foi enviado. */
+  protected readonly enviadoEm = signal('');
+  protected readonly enviadoPor = signal('');
 
   protected readonly rotaLista = APP_ROUTES.monitoramento;
   protected readonly ufs = UFS;
@@ -123,8 +128,6 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
   private readonly respostas = signal<Record<string, Resposta>>({});
   /** A pessoa mexeu em alguma resposta (o que a tela preenche sozinha não conta). */
   private readonly alterado = signal(false);
-  /** Rascunho achado no navegador, à espera de "Continuar" ou "Descartar". */
-  protected readonly rascunho = signal<Rascunho | null>(null);
   protected readonly confirmandoEnvio = signal(false);
   private readonly dialogoEnvio = viewChild<ElementRef<HTMLElement>>('dialogoEnvio');
   private ultimoFoco: HTMLElement | null = null;
@@ -184,7 +187,8 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
       nome: `Etapa ${e.numero}: ${e.titulo}`,
       atual: e.numero === this.numero(),
       completa: completas[e.numero - 1],
-      acessivel: e.numero <= limite,
+      // Em leitura tudo está gravado: a trilha toda fica aberta.
+      acessivel: this.leitura() || e.numero <= limite,
     }));
   });
 
@@ -195,27 +199,6 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
   );
 
   constructor() {
-    // Cada mudança da pessoa vai para o navegador: sair, fechar a aba ou a sessão
-    // cair não perde o monitoramento. Com rascunho ainda não respondido, não grava
-    // por cima dele.
-    effect(() => {
-      const respostas = this.respostas();
-      const etapa = this.numero();
-      if (!this.alterado() || this.rascunho() || !this.empresa()) {
-        return;
-      }
-      const guardado: Rascunho = {
-        numero: this.numeroMonitoramento(),
-        etapa,
-        respostas,
-        salvo_em: new Date().toISOString(),
-      };
-      try {
-        localStorage.setItem(this.chaveRascunho(), JSON.stringify(guardado));
-      } catch {
-        // sem storage, o aviso de saída ainda protege
-      }
-    });
     // A confirmação de envio recebe o foco e o devolve ao fechar.
     effect(() => {
       const dialogo = this.dialogoEnvio();
@@ -240,8 +223,10 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
       .subscribe({
         next: (u) => {
           this.user.set(u);
-          // Quem abre o monitoramento é o avaliador da visita.
-          this.preencher('avaliador', u.nome_completo?.trim() || u.email);
+          // Quem abre o monitoramento é o avaliador da visita (em leitura vale o gravado).
+          if (!this.leitura()) {
+            this.preencher('avaliador', u.nome_completo?.trim() || u.email);
+          }
         },
         error: () => {
           this.auth.clearSession();
@@ -249,6 +234,10 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
         },
       });
 
+    if (this.leitura()) {
+      this.carregarRegistro();
+      return;
+    }
     // O plano inteiro dá tudo: se está aprovado, nome, proponente, CNPJ e forma de ingresso.
     forkJoin([this.planos.plano(this.email()), this.monitoramento.registros()])
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -270,7 +259,42 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
           if (ingresso) {
             this.preencher('forma_ingresso', ingresso);
           }
-          this.procurarRascunho();
+        },
+        error: (e: ApiError) => this.mensagemErro.set(e.message),
+      });
+  }
+
+  /**
+   * Um monitoramento já enviado, como foi gravado. Só o `/todos`: o registro traz
+   * startup, proponente e CNPJ da época, então o plano não é pedido.
+   */
+  private carregarRegistro(): void {
+    this.monitoramento
+      .registros()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (todos) => {
+          const numero = Number(this.registro());
+          const achado = (todos[this.email()] ?? []).find((r) => r.numero === numero);
+          if (!achado) {
+            this.mensagemErro.set('Este monitoramento não foi encontrado.');
+            return;
+          }
+          const r = achado.respostas;
+          this.respostas.set({ ...r });
+          this.empresa.set({
+            usuario_email: this.email(),
+            status_questionario: 'aprovado',
+            nome_negocio: texto(r['startup']),
+            nome_proponente: texto(r['proponente']),
+          });
+          this.cnpj.set(texto(r['cnpj']));
+          this.numeroMonitoramento.set(achado.numero);
+          this.enviadoEm.set(new Date(achado.enviado_em).toLocaleDateString('pt-BR'));
+          this.enviadoPor.set(achado.enviado_por);
+          // A lista do IBGE não é pedida: o município gravado é a única opção.
+          const municipio = texto(r['municipio']);
+          this.municipios.set(municipio ? [municipio] : []);
         },
         error: (e: ApiError) => this.mensagemErro.set(e.message),
       });
@@ -344,64 +368,7 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
     this.respostas.update((r) => ({ ...r, [nome]: valor }));
   }
 
-  private chaveRascunho(): string {
-    return STORAGE_RASCUNHO_MONITORAMENTO + this.email();
-  }
-
-  private lerRascunho(): Rascunho | null {
-    try {
-      const bruto = localStorage.getItem(this.chaveRascunho());
-      return bruto ? (JSON.parse(bruto) as Rascunho) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private apagarRascunho(): void {
-    try {
-      localStorage.removeItem(this.chaveRascunho());
-    } catch {
-      // nada a apagar
-    }
-  }
-
-  /**
-   * Rascunho do mesmo número de monitoramento vira oferta; de um número que outro
-   * admin já enviou, não serve mais e sai.
-   */
-  private procurarRascunho(): void {
-    const guardado = this.lerRascunho();
-    if (!guardado) {
-      return;
-    }
-    if (guardado.numero !== this.numeroMonitoramento()) {
-      this.apagarRascunho();
-      return;
-    }
-    this.rascunho.set(guardado);
-  }
-
-  protected continuarRascunho(): void {
-    const guardado = this.rascunho();
-    if (!guardado) {
-      return;
-    }
-    this.respostas.update((r) => ({ ...r, ...guardado.respostas }));
-    this.rascunho.set(null);
-    this.alterado.set(true);
-    const uf = texto(guardado.respostas['municipio_uf']);
-    if (uf) {
-      this.carregarMunicipios(uf, texto(guardado.respostas['municipio']));
-    }
-    this.mudarEtapa(guardado.etapa);
-  }
-
-  protected descartarRascunho(): void {
-    this.apagarRascunho();
-    this.rascunho.set(null);
-  }
-
-  /** O que a pessoa digitou e ainda não foi enviado (o rascunho local não conta como envio). */
+  /** O que a pessoa digitou e ainda não foi enviado. */
   temAlteracoes(): boolean {
     return this.alterado() && !this.enviando();
   }
@@ -410,15 +377,6 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
     if (this.temAlteracoes()) {
       evento.preventDefault();
     }
-  }
-
-  protected rascunhoQuando(r: Rascunho): string {
-    return new Date(r.salvo_em).toLocaleString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
   }
 
   /** Troca de etapa: sobe suave até o título, que recebe o foco. */
@@ -517,7 +475,6 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (r) => {
-          this.apagarRascunho();
           this.alterado.set(false);
           this.confirmandoEnvio.set(false);
           this.toast.sucesso(`${r.numero}º monitoramento registrado.`);
@@ -533,24 +490,21 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
 
   protected avancar(): void {
     const atual = this.numero();
-    this.tentadas.update((s) => new Set(s).add(atual));
     if (this.ehUltima()) {
       return;
     }
+    // Leitura não valida: registro antigo pode não ter campo que nasceu depois.
+    if (this.leitura()) {
+      this.mudarEtapa(atual + 1);
+      return;
+    }
+    this.tentadas.update((s) => new Set(s).add(atual));
     if (!this.completas()[atual - 1]) {
       this.mostrarPendencia();
       return;
     }
     this.mudarEtapa(atual + 1);
   }
-}
-
-/** O que fica no navegador até o envio. `numero` evita retomar um nº que já foi enviado. */
-interface Rascunho {
-  numero: number;
-  etapa: number;
-  respostas: Record<string, Resposta>;
-  salvo_em: string;
 }
 
 function texto(v: Resposta | undefined): string {

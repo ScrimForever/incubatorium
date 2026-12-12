@@ -162,6 +162,16 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/monitoramento/monitoramento').then((m) => m.Monitoramento),
   },
   {
+    // Um monitoramento já enviado, como foi gravado: só leitura, sem envio.
+    path: 'monitoramento/:email/:registro',
+    title: 'TecCampos - Monitoramento enviado',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./pages/monitoramento-empresa/monitoramento-empresa').then(
+        (m) => m.MonitoramentoEmpresa,
+      ),
+  },
+  {
     // O formulário de uma empresa, em etapas como o questionário.
     path: 'monitoramento/:email',
     title: 'TecCampos - Monitoramento da empresa',

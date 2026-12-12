@@ -195,53 +195,8 @@ describe('MonitoramentoEmpresa', () => {
     carregar();
     const c = fixture.componentInstance;
     expect(c.temAlteracoes()).toBe(false);
-    expect(localStorage.getItem('monitoramento-rascunho:dona@acme.com')).toBeNull();
     digitar('avaliador', 'Bia');
     expect(c.temAlteracoes()).toBe(true);
-  });
-
-  it('guarda o rascunho no navegador e oferece continuar ao reabrir', () => {
-    localStorage.setItem(
-      'monitoramento-rascunho:dona@acme.com',
-      JSON.stringify({
-        numero: 1,
-        etapa: 3,
-        respostas: { avaliador: 'Bia', processos: 'Integral' },
-        salvo_em: '2026-12-12T10:00:00Z',
-      }),
-    );
-    carregar();
-    expect(el().querySelector('.mon-rascunho')?.textContent).toContain('etapa 3');
-    const continuar = [...el().querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Continuar de onde parei'),
-    )!;
-    continuar.click();
-    fixture.detectChanges();
-    expect(titulo()).toBe('Eixo Gestão');
-    expect(el().querySelector('.mon-rascunho')).toBeNull();
-    const c = fixture.componentInstance as unknown as { respostas: () => Record<string, string> };
-    expect(c.respostas()['avaliador']).toBe('Bia');
-    expect(c.respostas()['processos']).toBe('Integral');
-  });
-
-  it('rascunho de um número que já foi enviado é apagado, sem oferta', () => {
-    localStorage.setItem(
-      'monitoramento-rascunho:dona@acme.com',
-      JSON.stringify({ numero: 1, etapa: 2, respostas: {}, salvo_em: '2026-12-12T10:00:00Z' }),
-    );
-    carregar(
-      [PLANO],
-      [],
-      [
-        {
-          id: 1,
-          status_monitoramento: 'iniciado',
-          json_monitoramento: { empresas: { 'dona@acme.com': registros(1) } },
-        },
-      ],
-    );
-    expect(el().querySelector('.mon-rascunho')).toBeNull();
-    expect(localStorage.getItem('monitoramento-rascunho:dona@acme.com')).toBeNull();
   });
 
   it('a etapa vem em blocos com subtítulo e não pergunta mais equipe nem titulação', () => {
@@ -308,5 +263,81 @@ describe('MonitoramentoEmpresa', () => {
 
     expect(localStorage.getItem('bearerToken')).toBeNull();
     expect(navegou).toHaveBeenCalledWith(['/login']);
+  });
+
+  describe('em leitura (um monitoramento já enviado)', () => {
+    beforeEach(() => {
+      // O Auth.me() guarda a requisição em andamento: responde antes de recriar.
+      backend.match('/api/users/me').forEach((r) => r.flush(ADMIN));
+      backend.match(() => true);
+      fixture.destroy();
+      fixture = TestBed.createComponent(MonitoramentoEmpresa);
+      fixture.componentRef.setInput('email', 'dona@acme.com');
+      fixture.componentRef.setInput('registro', '2');
+      fixture.detectChanges();
+    });
+
+    function carregarRegistro(): void {
+      backend.match('/api/users/me').forEach((r) => r.flush(ADMIN));
+      // Só o /todos: o registro já traz startup, proponente e CNPJ; plano e IBGE não são pedidos.
+      backend.expectNone('/api/usuarios/dona%40acme.com/plano');
+      backend.expectOne('/api/monitoramento/todos').flush([
+        {
+          id: 1,
+          status_monitoramento: 'iniciado',
+          json_monitoramento: {
+            empresas: {
+              'dona@acme.com': [
+                ...registros(1),
+                {
+                  numero: 2,
+                  respostas: {
+                    avaliador: 'Bia Lima',
+                    startup: 'Acme Antiga',
+                    proponente: 'Dona',
+                    cnpj: '11.222.333/0001-81',
+                    municipio_uf: 'RJ',
+                    municipio: 'Macaé',
+                    mao_de_obra: 'Parcial',
+                  },
+                  enviado_em: '2026-11-20T12:00:00Z',
+                  enviado_por: 'bia@x.com',
+                },
+              ],
+            },
+          },
+        },
+      ]);
+      fixture.detectChanges();
+    }
+
+    it('mostra o registro como foi gravado, travado e sem envio', () => {
+      carregarRegistro();
+      expect(el().querySelector('h1')?.textContent).toContain('Acme Antiga');
+      expect(el().textContent).toContain('2º monitoramento, enviado em 20/11/2026 por bia@x.com');
+      expect(el().querySelector<HTMLInputElement>('#mon-avaliador')!.value).toBe('Bia Lima');
+      expect(el().querySelector<HTMLSelectElement>('#mon-municipio')!.value).toBe('Macaé');
+      expect(el().querySelector<HTMLFieldSetElement>('fieldset.mon-travado')!.disabled).toBe(true);
+      expect(fixture.componentInstance.temAlteracoes()).toBe(false);
+    });
+
+    it('a trilha fica toda aberta e o Próximo não cobra nada', () => {
+      carregarRegistro();
+      const proximo = [...el().querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === 'Próximo',
+      )!;
+      proximo.click();
+      fixture.detectChanges();
+      expect(titulo()).toBe('Eixo Empreendedor');
+      expect(el().querySelector<HTMLInputElement>('input[value="Parcial"]')!.checked).toBe(true);
+      expect(el().querySelectorAll('.quest-passo:disabled').length).toBe(0);
+      expect(el().textContent).not.toContain('Responda as perguntas marcadas');
+    });
+
+    it('número que não existe avisa', () => {
+      fixture.componentRef.setInput('registro', '5');
+      carregarRegistro();
+      expect(el().textContent).toContain('Este monitoramento não foi encontrado.');
+    });
   });
 });

@@ -3127,10 +3127,19 @@ quill-view .ql-editor {
   font-size: 13px;
 }
 
-/* Título que não é link (a data da Auditoria) não muda de cor nem vira mão. */
+/* Título que não é link (a data da Auditoria, a empresa do Monitoramento) não muda de cor nem vira mão. */
 td.tabela-titulo {
   display: table-cell;
   cursor: default;
+}
+
+span.tabela-titulo {
+  cursor: default;
+}
+
+td.tabela-titulo:hover,
+span.tabela-titulo:hover {
+  color: var(--texto);
 }
 
 /* Linha cuja conta está aberta no painel ao lado. */

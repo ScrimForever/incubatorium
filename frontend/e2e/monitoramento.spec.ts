@@ -176,7 +176,9 @@ test('admin preenche as 7 etapas, envia e o registro chega à API com o próximo
   }
 });
 
-test('rascunho fica no navegador, volta ao reabrir, e sair pergunta antes', async ({ page }) => {
+test('foco no erro e no título, e sair com resposta não enviada pergunta antes', async ({
+  page,
+}) => {
   await entrar(page, 'admin');
   await page.goto('/monitoramento');
   await expect(
@@ -192,7 +194,7 @@ test('rascunho fica no navegador, volta ao reabrir, e sair pergunta antes', asyn
   await page.getByRole('button', { name: 'Próximo' }).click();
   await expect(page.locator('#mon-avaliador')).toBeFocused();
 
-  await page.locator('#mon-avaliador').fill('Avaliadora Rascunho');
+  await page.locator('#mon-avaliador').fill('Avaliadora PW');
   await page.getByLabel('Estado').selectOption('RJ');
   await page.getByLabel('Município', { exact: true }).selectOption('Macaé');
   if (!(await page.locator('#mon-forma_ingresso').inputValue())) {
@@ -203,13 +205,10 @@ test('rascunho fica no navegador, volta ao reabrir, e sair pergunta antes', asyn
   await expect(page.locator('#mon-titulo')).toHaveText('Eixo Empreendedor');
   await expect(page.locator('#mon-titulo')).toBeFocused();
 
-  await page.reload();
-  await expect(page.locator('.mon-rascunho')).toContainText('etapa 2');
-  await page.getByRole('button', { name: 'Continuar de onde parei' }).click();
-  await expect(page.locator('#mon-titulo')).toHaveText('Eixo Empreendedor');
-  await page.getByRole('button', { name: 'Voltar' }).click();
-  await expect(page.locator('#mon-avaliador')).toHaveValue('Avaliadora Rascunho');
-  await expect(page.getByLabel('Município', { exact: true })).toHaveValue('Macaé');
+  // Nada fica guardado no navegador (o rascunho local foi retirado em 12/12/2026).
+  expect(await page.evaluate(() => Object.keys(localStorage).join(','))).not.toContain(
+    'monitoramento',
+  );
 
   // Sair com respostas não enviadas: "Cancelar" fica, "OK" sai.
   page.once('dialog', (d) => void d.dismiss());
