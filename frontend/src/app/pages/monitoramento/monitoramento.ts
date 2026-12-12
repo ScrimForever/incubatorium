@@ -16,28 +16,33 @@ import { ApiError, SessionUser } from '../../core/models/auth';
 import { PlanoResumo } from '../../core/models/plano';
 import { Auth } from '../../core/services/auth';
 import { PlanosService } from '../../core/services/planos';
+import {
+  MonitoramentoService,
+  RegistrosPorEmpresa,
+  TOTAL_MONITORAMENTOS,
+} from '../../core/services/monitoramento';
 import { UsuariosService } from '../../core/services/usuarios';
 import { Icone } from '../../shared/components/icone/icone';
 import { Painel } from '../../shared/components/painel/painel';
-
-/** O programa prevê seis monitoramentos semestrais por empresa. */
-const TOTAL_MONITORAMENTOS = 6;
 
 interface LinhaMonitoramento {
   readonly email: string;
   readonly negocio: string;
   readonly responsavel: string;
   readonly rota: string;
-  /** Feitos de 1 a 6 — sempre 0 enquanto a API não grava monitoramento. */
+  /** Feitos de 1 a 6. */
   readonly feitos: number;
+  /** Data do último enviado, já formatada; vazio se nenhum. */
+  readonly ultimo: string;
+  readonly completo: boolean;
   readonly marcas: readonly boolean[];
   readonly proximo: number;
 }
 
 /**
  * A tabela de monitoramentos: uma linha por empresa com plano aprovado (quem está
- * incubado). Clicar abre o formulário da empresa. Sem rota de monitoramento na
- * API, a contagem é 0 para todas — nada de número inventado.
+ * incubado). Clicar abre o formulário da empresa; a contagem vem do documento
+ * único de monitoramento (`MonitoramentoService`).
  */
 @Component({
   selector: 'app-monitoramento',
@@ -50,6 +55,7 @@ export class Monitoramento implements OnInit {
   private readonly auth = inject(Auth);
   private readonly planos = inject(PlanosService);
   private readonly usuarios = inject(UsuariosService);
+  private readonly monitoramento = inject(MonitoramentoService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -60,18 +66,24 @@ export class Monitoramento implements OnInit {
   /** Há filtro aplicado: a barra ganha o fundo verde e o Limpar aparece. */
   protected readonly filtrado = computed(() => !!this.busca().trim());
   private readonly empresas = signal<readonly PlanoResumo[]>([]);
+  private readonly registros = signal<RegistrosPorEmpresa>({});
 
   protected readonly linhas = computed<LinhaMonitoramento[]>(() => {
     const termo = this.busca().trim().toLocaleLowerCase('pt-BR');
+    const registros = this.registros();
     return this.empresas()
       .map((p) => {
-        const feitos = 0;
+        const lista = registros[p.usuario_email] ?? [];
+        const feitos = Math.min(lista.length, TOTAL_MONITORAMENTOS);
+        const ultimo = lista.at(-1)?.enviado_em;
         return {
           email: p.usuario_email,
           negocio: p.nome_negocio || 'Empresa sem nome',
           responsavel: p.nome_proponente || '—',
           rota: APP_ROUTES.monitoramentoDe(p.usuario_email),
           feitos,
+          ultimo: ultimo ? new Date(ultimo).toLocaleDateString('pt-BR') : '',
+          completo: feitos >= TOTAL_MONITORAMENTOS,
           marcas: Array.from({ length: TOTAL_MONITORAMENTOS }, (_, i) => i < feitos),
           proximo: feitos + 1,
         };
@@ -99,10 +111,15 @@ export class Monitoramento implements OnInit {
       });
 
     // Só quem ainda é incubado: plano de conta apagada ou que trocou de papel fica de fora.
-    forkJoin([this.planos.listar('aprovado'), this.usuarios.listar()])
+    forkJoin([
+      this.planos.listar('aprovado'),
+      this.usuarios.listar(),
+      this.monitoramento.registros(),
+    ])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ([planos, contas]) => {
+        next: ([planos, contas, registros]) => {
+          this.registros.set(registros);
           const incubados = new Set(contas.filter((c) => c.is_incubado).map((c) => c.email));
           this.empresas.set(planos.filter((p) => incubados.has(p.usuario_email)));
           this.carregando.set(false);

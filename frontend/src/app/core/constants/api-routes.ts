@@ -136,6 +136,15 @@ export const API_ROUTES = {
     /** Cancela a reserva do incubado. */
     reserva: (id: number): string => `/consultorias/horarios/${id}/reserva`,
   },
+  /**
+   * Monitoramento semestral (`be53024`), só admin. Cada admin tem UM documento,
+   * preso ao e-mail dele: `GET`/`POST`/`PUT /monitoramento` (`409` no segundo POST,
+   * `404` no GET de quem ainda não tem). O `/todos` lista os de todos os admins.
+   */
+  monitoramento: {
+    meu: '/monitoramento',
+    todos: '/monitoramento/todos',
+  },
 } as const;
 
 /** `?email=` dos anexos de outra pessoa; vazio quando o dono é quem está logado. */

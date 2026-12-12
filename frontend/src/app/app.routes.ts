@@ -1,3 +1,4 @@
+import { saidaGuard } from './core/guards/saida-guard';
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { APP_ROUTES } from './core/constants/app-constants';
@@ -62,6 +63,7 @@ export const routes: Routes = [
     path: 'questionario',
     title: 'TecCampos - Questionário Plano de Negócios',
     canActivate: [authGuard, questionarioGuard],
+    canDeactivate: [saidaGuard],
     loadComponent: () => import('./pages/questionario/questionario').then((m) => m.Questionario),
   },
   {
@@ -97,6 +99,7 @@ export const routes: Routes = [
     title: 'TecCampos - Avaliar plano',
     data: { modo: 'avaliacao' },
     canActivate: [authGuard, avaliadorGuard],
+    canDeactivate: [saidaGuard],
     loadComponent: () => import('./pages/questionario/questionario').then((m) => m.Questionario),
   },
   {
@@ -163,6 +166,7 @@ export const routes: Routes = [
     path: 'monitoramento/:email',
     title: 'TecCampos - Monitoramento da empresa',
     canActivate: [authGuard, adminGuard],
+    canDeactivate: [saidaGuard],
     loadComponent: () =>
       import('./pages/monitoramento-empresa/monitoramento-empresa').then(
         (m) => m.MonitoramentoEmpresa,
