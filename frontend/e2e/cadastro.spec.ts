@@ -56,8 +56,7 @@ test('cadastro público: nome completo e telefone chegam à API e travam na etap
     expect(corpo).toEqual({
       email,
       password: SENHA,
-      nome: 'Paula',
-      sobrenome: 'Cadastro PW',
+      nome_completo: 'Paula Cadastro PW',
       telefone: '(22) 98888-7777',
     });
 

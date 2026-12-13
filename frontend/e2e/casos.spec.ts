@@ -146,10 +146,8 @@ test.describe('Usuários', () => {
       .getByRole('group', { name: 'Filtrar por papel' })
       .getByRole('button', { name: 'Avaliador' })
       .click();
-    await expect(page.locator('.tabela tbody tr').first()).toBeVisible();
-    await expect(page.locator('.tabela tbody tr').filter({ hasNotText: 'Avaliador' })).toHaveCount(
-      0,
-    );
+    await expect(page.locator('.lista-item').first()).toBeVisible();
+    await expect(page.locator('.lista-item').filter({ hasNotText: 'Avaliador' })).toHaveCount(0);
     await print(page, 'U5-filtro-avaliador');
 
     await page
@@ -162,7 +160,7 @@ test.describe('Usuários', () => {
 
     await page.getByPlaceholder('Buscar por nome ou e-mail').fill('e2e.col@');
     await page.getByRole('button', { name: 'Filtrar' }).click();
-    await expect(page.locator('.tabela tbody tr')).toHaveCount(1);
+    await expect(page.locator('.lista-item')).toHaveCount(1);
     await print(page, 'U5-busca');
   });
 });

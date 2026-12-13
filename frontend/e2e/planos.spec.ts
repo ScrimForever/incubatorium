@@ -196,6 +196,32 @@ test.describe('incubado com conta nova', () => {
     await page.getByRole('button', { name: 'Próximo' }).click();
     await expect(page.getByText('CNPJ inválido', { exact: false })).toBeVisible();
     await expect(page.getByText('Preencha esta etapa antes de avançar.').first()).toBeVisible();
+    // A tela leva até a primeira pendência e põe o foco num campo dela.
+    await expect(page.locator('.quest-cartao :focus')).toHaveCount(1);
     expect(puts).toEqual([]);
+  });
+
+  test('sair com etapa não salva pergunta antes; sem mexer, não pergunta', async ({ page }) => {
+    await entrarComo(page, conta.email, SENHA);
+    await expect(page.getByPlaceholder('Insira o nome do negócio')).toBeVisible();
+    // Abrir e não mexer (o editor de texto incluso) não suja a etapa.
+    const dialogos: string[] = [];
+    page.on('dialog', (d) => {
+      dialogos.push(d.message());
+      void d.dismiss();
+    });
+    expect(
+      await page.evaluate(() =>
+        (window as unknown as { ng: { getComponent(e: Element): { temAlteracoes(): boolean } } }).ng
+          .getComponent(document.querySelector('app-questionario')!)
+          .temAlteracoes(),
+      ),
+    ).toBe(false);
+
+    await page.getByPlaceholder('Insira o nome do negócio').fill('Nao salvo');
+    await page.evaluate(() => history.back());
+    await expect.poll(() => dialogos.length).toBe(1);
+    expect(dialogos[0]).toContain('ainda não foram salvas');
+    await expect(page).toHaveURL(/\/questionario$/);
   });
 });

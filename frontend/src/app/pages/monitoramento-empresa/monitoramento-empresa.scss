@@ -6,13 +6,6 @@
   --quest-pad-y: 0px;
 }
 
-.mon-previa {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0 16px;
-}
-
 .mon-cartao {
   margin-bottom: 20px;
 }
@@ -34,9 +27,26 @@
 
 .mon-grade {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 4px 24px;
+  /* Uma pergunta por linha: a grade em colunas punha coisa demais na tela. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 0;
   align-items: start;
+}
+
+/* Bloco da etapa: linha divisória e subtítulo. O primeiro não leva a linha. */
+.mon-secao {
+  grid-column: 1 / -1;
+  margin: 12px 0 14px;
+  padding-top: 20px;
+  border-top: 1px solid var(--borda);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mon-grade > .mon-secao:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .mon-largo {
@@ -352,4 +362,33 @@
   border-left-color: #d97706;
   background: #fffbeb;
   color: #92400e;
+}
+
+/* Título da etapa acima dos subtítulos dos blocos: sem isso os dois tinham o mesmo peso. */
+.mon-cartao h2 {
+  font-size: 19px;
+  margin-bottom: 18px;
+}
+
+/* No celular o campo aberto pelo "Sim" vai para a linha de baixo, na largura do cartão. */
+@media (max-width: 760px) {
+  .form-group .mon-inline {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    margin: 4px 0 0;
+    white-space: normal;
+  }
+
+  .form-group .mon-inline input {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+/* Só agrupa os campos para travá-los na leitura: sem moldura nem recuo. */
+.mon-travado {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }

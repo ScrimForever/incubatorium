@@ -19,8 +19,7 @@ test('B7: admin criado pela tela recebe 403 ao excluir', async ({ page, request 
     data: {
       email,
       password: SENHA,
-      nome: 'Admin',
-      sobrenome: 'Novo',
+      nome_completo: 'Admin Novo',
       telefone: '22999990000',
       is_admin: true,
     },

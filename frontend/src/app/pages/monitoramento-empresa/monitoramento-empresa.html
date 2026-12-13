@@ -5,7 +5,12 @@
         <div>
           <h1>{{ empresa()?.nome_negocio || 'Monitoramento semestral' }}</h1>
           <p class="quest-subtitulo">
-            Sete etapas, uma por eixo. Responda a cada visita de monitoramento à startup.
+            @if (leitura()) {
+              {{ numeroMonitoramento() }}º monitoramento, enviado em {{ enviadoEm() }} por
+              {{ enviadoPor() }}. Somente leitura.
+            } @else {
+              Sete etapas, uma por eixo. Responda a cada visita de monitoramento à startup.
+            }
           </p>
         </div>
         <div class="pagina-acoes">
@@ -16,14 +21,6 @@
       @if (mensagemErro()) {
         <div class="error-message" role="alert"><app-icone nome="erro" />{{ mensagemErro() }}</div>
       } @else if (empresa(); as emp) {
-        <div class="lista-aviso mon-previa" role="note">
-          <app-icone nome="alerta" />
-          <span>
-            Prévia do módulo: a API ainda não tem rota de monitoramento, então as respostas não são
-            gravadas e o envio está travado.
-          </span>
-        </div>
-
         <div class="quest-topo">
           <div class="quest-progresso">
             <div class="quest-barra"><span [style.width.%]="progresso()"></span></div>
@@ -87,359 +84,370 @@
             </dl>
           }
 
-          <div class="mon-grade">
-            @for (v of campos(); track v.campo.nome) {
-              @switch (v.campo.tipo) {
-                @case ('municipio') {
-                  <fieldset
-                    class="form-group mon-escolha mon-largo"
-                    [class.mon-invalido]="v.invalido"
-                  >
-                    <legend class="rotulo">
-                      {{ v.campo.rotulo }}
-                      @if (v.campo.obrigatorio) {
-                        <span class="obrigatorio" aria-hidden="true">*</span>
-                      }
-                    </legend>
-                    <div class="mon-municipio">
-                      <div class="mon-cep">
-                        <label for="mon-cep" class="mon-sublabel">CEP (opcional)</label>
-                        <div class="mon-cep-linha">
-                          <input
-                            id="mon-cep"
-                            type="text"
-                            inputmode="numeric"
-                            maxlength="9"
-                            placeholder="00000-000"
-                            [value]="cep()"
-                            (input)="digitarCep($event)"
-                            (keydown.enter)="buscarCep()"
-                          />
-                          <button
-                            type="button"
-                            class="btn btn--secundario"
-                            [disabled]="buscandoCep()"
-                            (click)="buscarCep()"
-                          >
-                            {{ buscandoCep() ? 'Buscando...' : 'Buscar' }}
-                          </button>
-                        </div>
-                      </div>
-                      <div>
-                        <label for="mon-municipio_uf" class="mon-sublabel">Estado</label>
-                        <select
-                          id="mon-municipio_uf"
-                          class="mon-select"
-                          (change)="escolherUf($event)"
-                        >
-                          <option value="" [selected]="!ufEscolhida()">Selecione o estado</option>
-                          @for (uf of ufs; track uf.sigla) {
-                            <option [value]="uf.sigla" [selected]="ufEscolhida() === uf.sigla">
-                              {{ uf.sigla }} — {{ uf.nome }}
-                            </option>
-                          }
-                        </select>
-                      </div>
-                      <div>
-                        <label [for]="v.id" class="mon-sublabel">Município</label>
-                        <select
-                          [id]="v.id"
-                          class="mon-select"
-                          [class.campo-invalido]="v.invalido"
-                          [disabled]="!ufEscolhida() || carregandoMunicipios()"
-                          (change)="digitar('municipio', $event)"
-                        >
-                          <option value="" [selected]="v.valor === ''">
-                            {{
-                              carregandoMunicipios()
-                                ? 'Carregando...'
-                                : ufEscolhida()
-                                  ? 'Selecione o município'
-                                  : 'Escolha o estado antes'
-                            }}
-                          </option>
-                          @for (m of municipios(); track m) {
-                            <option [value]="m" [selected]="v.valor === m">{{ m }}</option>
-                          }
-                        </select>
-                      </div>
-                    </div>
-                    @if (erroMunicipio()) {
-                      <span class="field-error" role="alert">{{ erroMunicipio() }}</span>
-                    } @else if (v.invalido) {
-                      <span class="field-error">Escolha o estado e o município.</span>
-                    }
-                  </fieldset>
+          <!-- Em leitura o fieldset desabilitado trava todos os campos de uma vez. -->
+          <fieldset class="mon-travado" [disabled]="leitura()">
+            <div class="mon-grade">
+              @for (v of campos(); track v.campo.nome) {
+                @if (v.campo.secao) {
+                  <h3 class="mon-secao">{{ v.campo.secao }}</h3>
                 }
-
-                @case ('aviso') {
-                  <p class="mon-aviso mon-largo">{{ v.campo.rotulo }}</p>
-                  @if (v.campo.nome === 'titulacao_aviso' && avisoSoma()) {
-                    <p class="mon-aviso mon-aviso--alerta mon-largo" role="status">
-                      <app-icone nome="alerta" />{{ avisoSoma() }}
-                    </p>
-                  }
-                }
-
-                @case ('escolha') {
-                  <div class="mon-largo">
-                    <fieldset class="form-group mon-escolha" [class.mon-invalido]="v.invalido">
+                @switch (v.campo.tipo) {
+                  @case ('municipio') {
+                    <fieldset
+                      class="form-group mon-escolha mon-largo"
+                      [class.mon-invalido]="v.invalido"
+                    >
                       <legend class="rotulo">
                         {{ v.campo.rotulo }}
                         @if (v.campo.obrigatorio) {
                           <span class="obrigatorio" aria-hidden="true">*</span>
                         }
                       </legend>
-                      <div class="mon-opcoes" [class.mon-opcoes--lista]="v.campo.lista">
-                        @for (opcao of v.opcoes; track opcao) {
-                          <label class="mon-opcao" [class.mon-opcao--marcada]="v.valor === opcao">
-                            <input
-                              type="radio"
-                              [name]="v.id"
-                              [value]="opcao"
-                              [checked]="v.valor === opcao"
-                              (change)="responder(v.campo.nome, opcao)"
-                            />
-                            {{ opcao }}
-                            @if (opcao === outro) {
+                      <div class="mon-municipio">
+                        <!-- Em leitura vale o município gravado: o CEP não tem o que buscar. -->
+                        @if (!leitura()) {
+                          <div class="mon-cep">
+                            <label for="mon-cep" class="mon-sublabel">CEP (opcional)</label>
+                            <div class="mon-cep-linha">
                               <input
+                                id="mon-cep"
                                 type="text"
-                                class="mon-outro"
-                                [attr.aria-label]="v.campo.rotulo + ' — qual?'"
-                                placeholder="Qual?"
-                                [value]="v.outroTexto"
-                                (focus)="responder(v.campo.nome, outro)"
-                                (input)="digitar(v.campo.nome + '_outro', $event)"
+                                inputmode="numeric"
+                                maxlength="9"
+                                placeholder="00000-000"
+                                [value]="cep()"
+                                (input)="digitarCep($event)"
+                                (keydown.enter)="buscarCep()"
                               />
+                              <button
+                                type="button"
+                                class="btn btn--secundario"
+                                [disabled]="buscandoCep()"
+                                (click)="buscarCep()"
+                              >
+                                {{ buscandoCep() ? 'Buscando...' : 'Buscar' }}
+                              </button>
+                            </div>
+                          </div>
+                        }
+                        <div>
+                          <label for="mon-municipio_uf" class="mon-sublabel">Estado</label>
+                          <select
+                            id="mon-municipio_uf"
+                            class="mon-select"
+                            (change)="escolherUf($event)"
+                          >
+                            <option value="" [selected]="!ufEscolhida()">Selecione o estado</option>
+                            @for (uf of ufs; track uf.sigla) {
+                              <option [value]="uf.sigla" [selected]="ufEscolhida() === uf.sigla">
+                                {{ uf.sigla }} — {{ uf.nome }}
+                              </option>
                             }
-                          </label>
-                        }
-                        @for (d of v.curtos; track d.campo.nome) {
-                          <label class="mon-inline" [for]="d.id">
-                            <span
-                              >{{ d.campo.rotulo }}
-                              @if (d.campo.obrigatorio) {
-                                <span class="obrigatorio" aria-hidden="true">*</span>
-                              }
-                            </span>
-                            <input
-                              [id]="d.id"
-                              type="text"
-                              [attr.inputmode]="d.campo.tipo === 'valor' ? 'decimal' : null"
-                              [attr.placeholder]="d.dica"
-                              [appMascara]="d.moeda ? 'moeda' : null"
-                              [value]="d.valor"
-                              [class.campo-invalido]="d.invalido"
-                              (input)="digitar(d.campo.nome, $event, d.moeda)"
-                            />
-                          </label>
-                        }
+                          </select>
+                        </div>
+                        <div>
+                          <label [for]="v.id" class="mon-sublabel">Município</label>
+                          <select
+                            [id]="v.id"
+                            class="mon-select"
+                            [class.campo-invalido]="v.invalido"
+                            [disabled]="!ufEscolhida() || carregandoMunicipios()"
+                            (change)="digitar('municipio', $event)"
+                          >
+                            <option value="" [selected]="v.valor === ''">
+                              {{
+                                carregandoMunicipios()
+                                  ? 'Carregando...'
+                                  : ufEscolhida()
+                                    ? 'Selecione o município'
+                                    : 'Escolha o estado antes'
+                              }}
+                            </option>
+                            @for (m of municipios(); track m) {
+                              <option [value]="m" [selected]="v.valor === m">{{ m }}</option>
+                            }
+                          </select>
+                        </div>
                       </div>
-                      @if (v.invalido) {
-                        <span class="field-error">{{
-                          v.outroAtivo ? 'Diga qual é a outra opção.' : 'Escolha uma opção.'
-                        }}</span>
-                      } @else if (v.faltaCurto) {
-                        <span class="field-error">Preencha o campo ao lado do "Sim".</span>
+                      @if (erroMunicipio()) {
+                        <span class="field-error" role="alert">{{ erroMunicipio() }}</span>
+                      } @else if (v.invalido) {
+                        <span class="field-error">Escolha o estado e o município.</span>
                       }
                     </fieldset>
-                    @if (v.dependentes.length) {
-                      <div class="mon-dependentes">
-                        @for (d of v.dependentes; track d.campo.nome) {
-                          <div class="form-group mon-dependente--largo">
-                            <label [for]="d.id">
-                              {{ d.campo.rotulo }}
-                              @if (d.campo.obrigatorio) {
-                                <span class="obrigatorio" aria-hidden="true">*</span>
+                  }
+
+                  @case ('aviso') {
+                    <p class="mon-aviso mon-largo">{{ v.campo.rotulo }}</p>
+                  }
+
+                  @case ('escolha') {
+                    <div class="mon-largo">
+                      <fieldset class="form-group mon-escolha" [class.mon-invalido]="v.invalido">
+                        <legend class="rotulo">
+                          {{ v.campo.rotulo }}
+                          @if (v.campo.obrigatorio) {
+                            <span class="obrigatorio" aria-hidden="true">*</span>
+                          }
+                        </legend>
+                        <div class="mon-opcoes" [class.mon-opcoes--lista]="v.campo.lista">
+                          @for (opcao of v.opcoes; track opcao) {
+                            <label class="mon-opcao" [class.mon-opcao--marcada]="v.valor === opcao">
+                              <input
+                                type="radio"
+                                [name]="v.id"
+                                [value]="opcao"
+                                [checked]="v.valor === opcao"
+                                (change)="responder(v.campo.nome, opcao)"
+                              />
+                              {{ opcao }}
+                              @if (opcao === outro) {
+                                <input
+                                  type="text"
+                                  class="mon-outro"
+                                  [attr.aria-label]="v.campo.rotulo + ' — qual?'"
+                                  placeholder="Qual?"
+                                  [value]="v.outroTexto"
+                                  (focus)="responder(v.campo.nome, outro)"
+                                  (input)="digitar(v.campo.nome + '_outro', $event)"
+                                />
                               }
                             </label>
-                            @if (d.campo.tipo === 'caixas') {
-                              <div class="mon-opcoes">
-                                @for (opcao of d.opcoes; track opcao) {
-                                  <label
-                                    class="mon-opcao"
-                                    [class.mon-opcao--marcada]="d.marcados.includes(opcao)"
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      [checked]="d.marcados.includes(opcao)"
-                                      (change)="alternarCaixa(d.campo.nome, opcao, d.marcados)"
-                                    />
-                                    {{ opcao }}
-                                  </label>
+                          }
+                          @for (d of v.curtos; track d.campo.nome) {
+                            <label class="mon-inline" [for]="d.id">
+                              <span
+                                >{{ d.campo.rotulo }}
+                                @if (d.campo.obrigatorio) {
+                                  <span class="obrigatorio" aria-hidden="true">*</span>
                                 }
-                              </div>
-                            } @else if (d.campo.tipo === 'paragrafo') {
-                              <textarea
-                                [id]="d.id"
-                                rows="2"
-                                [value]="d.valor"
-                                [class.campo-invalido]="d.invalido"
-                                (input)="digitar(d.campo.nome, $event)"
-                              ></textarea>
-                            } @else {
+                              </span>
                               <input
                                 [id]="d.id"
                                 type="text"
                                 [attr.inputmode]="d.campo.tipo === 'valor' ? 'decimal' : null"
-                                [attr.placeholder]="
-                                  d.campo.tipo === 'valor' ? 'Somente números, sem o R$' : null
-                                "
+                                [attr.placeholder]="d.dica"
+                                [appMascara]="d.moeda ? 'moeda' : null"
                                 [value]="d.valor"
                                 [class.campo-invalido]="d.invalido"
-                                (input)="digitar(d.campo.nome, $event)"
+                                (input)="digitar(d.campo.nome, $event, d.moeda)"
                               />
-                            }
-                            @if (d.invalido) {
-                              <span class="field-error">Campo obrigatório.</span>
-                            }
-                          </div>
+                            </label>
+                          }
+                        </div>
+                        @if (v.invalido) {
+                          <span class="field-error">{{
+                            v.outroAtivo ? 'Diga qual é a outra opção.' : 'Escolha uma opção.'
+                          }}</span>
+                        } @else if (v.faltaCurto) {
+                          <span class="field-error">Preencha o campo ao lado do "Sim".</span>
+                        }
+                      </fieldset>
+                      @if (v.dependentes.length) {
+                        <div class="mon-dependentes">
+                          @for (d of v.dependentes; track d.campo.nome) {
+                            <div class="form-group mon-dependente--largo">
+                              <label [for]="d.id">
+                                {{ d.campo.rotulo }}
+                                @if (d.campo.obrigatorio) {
+                                  <span class="obrigatorio" aria-hidden="true">*</span>
+                                }
+                              </label>
+                              @if (d.campo.tipo === 'caixas') {
+                                <div class="mon-opcoes">
+                                  @for (opcao of d.opcoes; track opcao) {
+                                    <label
+                                      class="mon-opcao"
+                                      [class.mon-opcao--marcada]="d.marcados.includes(opcao)"
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        [checked]="d.marcados.includes(opcao)"
+                                        (change)="alternarCaixa(d.campo.nome, opcao, d.marcados)"
+                                      />
+                                      {{ opcao }}
+                                    </label>
+                                  }
+                                </div>
+                              } @else if (d.campo.tipo === 'paragrafo') {
+                                <textarea
+                                  [id]="d.id"
+                                  rows="2"
+                                  [value]="d.valor"
+                                  [class.campo-invalido]="d.invalido"
+                                  (input)="digitar(d.campo.nome, $event)"
+                                ></textarea>
+                              } @else {
+                                <input
+                                  [id]="d.id"
+                                  type="text"
+                                  [attr.inputmode]="d.campo.tipo === 'valor' ? 'decimal' : null"
+                                  [attr.placeholder]="
+                                    d.campo.tipo === 'valor' ? 'Somente números, sem o R$' : null
+                                  "
+                                  [value]="d.valor"
+                                  [class.campo-invalido]="d.invalido"
+                                  (input)="digitar(d.campo.nome, $event)"
+                                />
+                              }
+                              @if (d.invalido) {
+                                <span class="field-error">Campo obrigatório.</span>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @case ('caixas') {
+                    <fieldset class="form-group mon-escolha mon-largo">
+                      <legend class="rotulo">{{ v.campo.rotulo }}</legend>
+                      <div class="mon-opcoes">
+                        @for (opcao of v.opcoes; track opcao) {
+                          <label
+                            class="mon-opcao"
+                            [class.mon-opcao--marcada]="v.marcados.includes(opcao)"
+                          >
+                            <input
+                              type="checkbox"
+                              [checked]="v.marcados.includes(opcao)"
+                              (change)="alternarCaixa(v.campo.nome, opcao, v.marcados)"
+                            />
+                            {{ opcao }}
+                          </label>
                         }
                       </div>
-                    }
-                  </div>
-                }
+                    </fieldset>
+                  }
 
-                @case ('caixas') {
-                  <fieldset class="form-group mon-escolha mon-largo">
-                    <legend class="rotulo">{{ v.campo.rotulo }}</legend>
-                    <div class="mon-opcoes">
-                      @for (opcao of v.opcoes; track opcao) {
-                        <label
-                          class="mon-opcao"
-                          [class.mon-opcao--marcada]="v.marcados.includes(opcao)"
-                        >
-                          <input
-                            type="checkbox"
-                            [checked]="v.marcados.includes(opcao)"
-                            (change)="alternarCaixa(v.campo.nome, opcao, v.marcados)"
-                          />
-                          {{ opcao }}
-                        </label>
+                  @case ('nota') {
+                    <section class="aval-card mon-nota mon-largo" [class.mon-invalido]="v.invalido">
+                      <span class="aval-rotulo" [id]="v.id">
+                        {{ v.campo.rotulo }}
+                        @if (v.campo.obrigatorio) {
+                          <span class="obrigatorio" aria-hidden="true">*</span>
+                        }
+                      </span>
+                      <div
+                        class="aval-valores mon-valores"
+                        role="group"
+                        [attr.aria-labelledby]="v.id"
+                      >
+                        @for (n of notas; track n) {
+                          <button
+                            type="button"
+                            [class]="'aval-valor mon-nota-' + n"
+                            [class.aval-valor--ativo]="v.valor === '' + n"
+                            [attr.aria-pressed]="v.valor === '' + n"
+                            (click)="responder(v.campo.nome, '' + n)"
+                          >
+                            {{ n }}
+                          </button>
+                        }
+                      </div>
+                      @if (v.invalido) {
+                        <span class="field-error">Dê a nota do eixo.</span>
                       }
-                    </div>
-                  </fieldset>
-                }
+                    </section>
+                  }
 
-                @case ('nota') {
-                  <section class="aval-card mon-nota mon-largo" [class.mon-invalido]="v.invalido">
-                    <span class="aval-rotulo" [id]="v.id">
-                      {{ v.campo.rotulo }}
-                      @if (v.campo.obrigatorio) {
-                        <span class="obrigatorio" aria-hidden="true">*</span>
-                      }
-                    </span>
+                  @default {
                     <div
-                      class="aval-valores mon-valores"
-                      role="group"
-                      [attr.aria-labelledby]="v.id"
+                      class="form-group"
+                      [class.mon-largo]="
+                        v.campo.largo ||
+                        (v.campo.tipo !== 'suspensa' && v.campo.tipo !== 'sugestoes')
+                      "
                     >
-                      @for (n of notas; track n) {
-                        <button
-                          type="button"
-                          [class]="'aval-valor mon-nota-' + n"
-                          [class.aval-valor--ativo]="v.valor === '' + n"
-                          [attr.aria-pressed]="v.valor === '' + n"
-                          (click)="responder(v.campo.nome, '' + n)"
-                        >
-                          {{ n }}
-                        </button>
+                      <label [for]="v.id">
+                        {{ v.campo.rotulo }}
+                        @if (v.campo.obrigatorio) {
+                          <span class="obrigatorio" aria-hidden="true">*</span>
+                        }
+                      </label>
+                      @switch (v.campo.tipo) {
+                        @case ('paragrafo') {
+                          <textarea
+                            [id]="v.id"
+                            rows="3"
+                            [value]="v.valor"
+                            [class.campo-invalido]="v.invalido"
+                            (input)="digitar(v.campo.nome, $event)"
+                          ></textarea>
+                        }
+                        @case ('suspensa') {
+                          <select
+                            [id]="v.id"
+                            class="mon-select"
+                            [class.campo-invalido]="v.invalido"
+                            (change)="digitar(v.campo.nome, $event)"
+                          >
+                            <option value="" [selected]="v.valor === ''">Selecione</option>
+                            @for (opcao of v.opcoes; track opcao) {
+                              <option [value]="opcao" [selected]="v.valor === opcao">
+                                {{ opcao }}
+                              </option>
+                            }
+                          </select>
+                        }
+                        @case ('sugestoes') {
+                          <app-campo-sugestoes
+                            [inputId]="v.id"
+                            [opcoes]="v.opcoes"
+                            placeholder="Como entrou na incubação"
+                            [obrigatorio]="!!v.campo.obrigatorio"
+                            [ngModel]="v.valor"
+                            (ngModelChange)="responder(v.campo.nome, $event)"
+                          />
+                        }
+                        @default {
+                          <input
+                            [id]="v.id"
+                            type="text"
+                            [attr.inputmode]="v.campo.tipo === 'valor' ? 'decimal' : null"
+                            [attr.placeholder]="v.dica"
+                            [appMascara]="v.moeda ? 'moeda' : null"
+                            [class.mon-valor]="v.campo.tipo === 'valor'"
+                            [value]="v.valor"
+                            [class.campo-invalido]="v.invalido"
+                            (input)="digitar(v.campo.nome, $event, v.moeda)"
+                          />
+                        }
+                      }
+                      @if (v.campo.ajuda && v.campo.tipo !== 'valor') {
+                        <small class="mon-ajuda">{{ v.campo.ajuda }}</small>
+                      }
+                      @if (v.invalido) {
+                        <span class="field-error">Campo obrigatório.</span>
                       }
                     </div>
-                    @if (v.invalido) {
-                      <span class="field-error">Dê a nota do eixo.</span>
-                    }
-                  </section>
-                }
-
-                @default {
-                  <div
-                    class="form-group"
-                    [class.mon-largo]="
-                      v.campo.largo || (v.campo.tipo !== 'suspensa' && v.campo.tipo !== 'sugestoes')
-                    "
-                  >
-                    <label [for]="v.id">
-                      {{ v.campo.rotulo }}
-                      @if (v.campo.obrigatorio) {
-                        <span class="obrigatorio" aria-hidden="true">*</span>
-                      }
-                    </label>
-                    @switch (v.campo.tipo) {
-                      @case ('paragrafo') {
-                        <textarea
-                          [id]="v.id"
-                          rows="3"
-                          [value]="v.valor"
-                          [class.campo-invalido]="v.invalido"
-                          (input)="digitar(v.campo.nome, $event)"
-                        ></textarea>
-                      }
-                      @case ('suspensa') {
-                        <select
-                          [id]="v.id"
-                          class="mon-select"
-                          [class.campo-invalido]="v.invalido"
-                          (change)="digitar(v.campo.nome, $event)"
-                        >
-                          <option value="" [selected]="v.valor === ''">Selecione</option>
-                          @for (opcao of v.opcoes; track opcao) {
-                            <option [value]="opcao" [selected]="v.valor === opcao">
-                              {{ opcao }}
-                            </option>
-                          }
-                        </select>
-                      }
-                      @case ('sugestoes') {
-                        <app-campo-sugestoes
-                          [inputId]="v.id"
-                          [opcoes]="v.opcoes"
-                          placeholder="Como entrou na incubação"
-                          [obrigatorio]="!!v.campo.obrigatorio"
-                          [ngModel]="v.valor"
-                          (ngModelChange)="responder(v.campo.nome, $event)"
-                        />
-                      }
-                      @default {
-                        <input
-                          [id]="v.id"
-                          type="text"
-                          [attr.inputmode]="v.campo.tipo === 'valor' ? 'decimal' : null"
-                          [attr.placeholder]="v.dica"
-                          [appMascara]="v.moeda ? 'moeda' : null"
-                          [class.mon-valor]="v.campo.tipo === 'valor'"
-                          [value]="v.valor"
-                          [class.campo-invalido]="v.invalido"
-                          (input)="digitar(v.campo.nome, $event, v.moeda)"
-                        />
-                      }
-                    }
-                    @if (v.campo.ajuda && v.campo.tipo !== 'valor') {
-                      <small class="mon-ajuda">{{ v.campo.ajuda }}</small>
-                    }
-                    @if (v.invalido) {
-                      <span class="field-error">Campo obrigatório.</span>
-                    }
-                  </div>
+                  }
                 }
               }
-            }
-          </div>
+            </div>
+          </fieldset>
         </section>
+
+        @if (erroEnvio()) {
+          <div class="error-message" role="alert"><app-icone nome="erro" />{{ erroEnvio() }}</div>
+        }
 
         <div class="quest-acoes">
           @if (!ehPrimeira()) {
             <button type="button" class="btn btn--azul" (click)="voltar()">Voltar</button>
           }
           <div class="quest-acoes-direita">
-            @if (ehUltima()) {
+            @if (ehUltima() && leitura()) {
+              <a [routerLink]="rotaLista" class="btn btn--secundario">← Monitoramentos</a>
+            } @else if (ehUltima()) {
               <button
                 type="button"
                 class="btn btn--verde"
-                disabled
-                title="Aguarda a rota de monitoramento no backend."
+                [disabled]="enviando()"
+                (click)="enviar()"
               >
-                <app-icone nome="cadeado" /> Enviar monitoramento
+                {{ enviando() ? 'Enviando…' : 'Enviar monitoramento' }}
               </button>
             } @else {
               <button type="button" class="btn btn--verde" (click)="avancar()">Próximo</button>
@@ -449,4 +457,56 @@
       }
     </div>
   </app-painel>
+}
+
+@if (confirmandoEnvio()) {
+  <div class="overlay">
+    <div
+      #dialogoEnvio
+      class="modal"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="mon-envio-titulo"
+      aria-describedby="mon-envio-texto"
+      tabindex="-1"
+    >
+      <header class="modal-header">
+        <h2 id="mon-envio-titulo">Enviar monitoramento</h2>
+        <button
+          type="button"
+          class="close"
+          aria-label="Fechar"
+          [disabled]="enviando()"
+          (click)="cancelarEnvio()"
+        >
+          &times;
+        </button>
+      </header>
+      <div class="modal-body" id="mon-envio-texto">
+        <p>
+          Você vai registrar o <strong>{{ numeroMonitoramento() }}º monitoramento</strong> de
+          <strong>{{ empresa()?.nome_negocio || 'esta empresa' }}</strong>.
+        </p>
+        <p>Depois de enviado, ele não pode ser editado nem desfeito por aqui.</p>
+      </div>
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn btn--secundario"
+          [disabled]="enviando()"
+          (click)="cancelarEnvio()"
+        >
+          Voltar e conferir
+        </button>
+        <button
+          type="button"
+          class="btn btn--verde"
+          [disabled]="enviando()"
+          (click)="confirmarEnvio()"
+        >
+          {{ enviando() ? 'Enviando…' : 'Enviar monitoramento' }}
+        </button>
+      </footer>
+    </div>
+  </div>
 }

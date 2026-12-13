@@ -119,7 +119,7 @@ let seq = 0;
 /** Cria uma conta ativa pelo `POST /usuarios`; o incubado nasce com plano `iniciado`. */
 export async function criarConta(
   request: APIRequestContext,
-  papel: 'incubado' | 'consultor',
+  papel: 'incubado' | 'consultor' | 'admin',
 ): Promise<{ email: string; id: string }> {
   const headers = await tokenAdmin(request);
   const email = `pw.${papel}.${Date.now()}.${seq++}@teccampos.com`;
@@ -128,8 +128,7 @@ export async function criarConta(
     data: {
       email,
       password: SENHA,
-      nome: papel === 'incubado' ? 'Incubado' : 'Consultor',
-      sobrenome: 'PW',
+      nome_completo: `${{ incubado: 'Incubado', consultor: 'Consultor', admin: 'Admin' }[papel]} PW`,
       telefone: '22999990000',
       [`is_${papel}`]: true,
     },

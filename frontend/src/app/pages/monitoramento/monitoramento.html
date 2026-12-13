@@ -4,18 +4,10 @@
       <div>
         <h1>Monitoramento</h1>
         <p class="painel-subtitulo">
-          Os monitoramentos semestrais de cada empresa incubada. Clique numa empresa para registrar
-          o próximo.
+          Os monitoramentos semestrais de cada empresa incubada. Clique num número para ver o
+          monitoramento enviado, ou em Registrar para fazer o próximo.
         </p>
       </div>
-    </div>
-
-    <div class="lista-aviso mon-previa" role="note">
-      <app-icone nome="alerta" />
-      <span>
-        Prévia do módulo: a API ainda não grava monitoramentos, então a contagem está zerada para
-        todas as empresas.
-      </span>
     </div>
 
     <form
@@ -74,23 +66,37 @@
             @for (l of linhas(); track l.email) {
               <tr>
                 <td>
-                  <a class="tabela-titulo" [routerLink]="l.rota">{{ l.negocio }}</a>
+                  <span class="tabela-titulo">{{ l.negocio }}</span>
                   <small>{{ l.email }}</small>
                 </td>
                 <td data-rotulo="Proponente">{{ l.responsavel }}</td>
                 <td data-rotulo="Monitoramentos">
                   <span class="mon-marcas" [attr.aria-label]="l.feitos + ' de 6 feitos'">
-                    @for (m of l.marcas; track $index) {
-                      <span class="mon-marca" [class.mon-marca--feita]="m">{{ $index + 1 }}º</span>
+                    @for (m of l.marcas; track m.numero) {
+                      @if (m.rota) {
+                        <a
+                          class="mon-marca mon-marca--feita"
+                          [routerLink]="m.rota"
+                          [attr.aria-label]="'Ver o ' + m.numero + 'º monitoramento, de ' + m.data"
+                          [title]="'Ver o ' + m.numero + 'º monitoramento (' + m.data + ')'"
+                          >{{ m.numero }}º</a
+                        >
+                      } @else {
+                        <span class="mon-marca">{{ m.numero }}º</span>
+                      }
                     }
                   </span>
                 </td>
-                <td data-rotulo="Último">—</td>
+                <td data-rotulo="Último">{{ l.ultimo || '—' }}</td>
                 <td class="tabela-acao">
-                  <a class="btn btn--azul" [routerLink]="l.rota">
-                    <app-icone nome="lapis" />
-                    Registrar {{ l.proximo }}º
-                  </a>
+                  @if (l.completo) {
+                    <span class="mon-completo">Concluídos</span>
+                  } @else {
+                    <a class="btn btn--azul" [routerLink]="l.rota">
+                      <app-icone nome="lapis" />
+                      Registrar {{ l.proximo }}º
+                    </a>
+                  }
                 </td>
               </tr>
             }

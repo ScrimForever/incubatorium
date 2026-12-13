@@ -1,6 +1,8 @@
 import type { QuillConfig } from 'ngx-quill/config';
 import type Quill from 'quill';
 
+import { limparHtml } from './limpar-html';
+
 /**
  * Formatos aceitos, inclusive no que se cola de fora. Imagem e vídeo ficam de
  * fora porque o Quill os grava dentro do HTML (imagem em base64) e o `PUT` do
@@ -91,12 +93,13 @@ export const ROTULOS_BARRA: Readonly<Record<string, string>> = {
  * O valor que vai para o formulário. O `getSemanticHTML()` do Quill troca todo
  * espaço por `&nbsp;`, o que impede quebra de linha fora do editor; aqui só o
  * último espaço de cada sequência volta a ser comum, para os demais não sumirem.
+ * Sai limpo (`limparHtml`): o `getSemanticHTML()` do Quill 2.0.3 tem XSS conhecido.
  */
 export function valorDoEditor(editor: Quill): string {
   if (!editor.getText().trim()) {
     return '';
   }
-  return editor.getSemanticHTML().replace(/((?:&nbsp;)*)&nbsp;/g, '$1 ');
+  return limparHtml(editor.getSemanticHTML().replace(/((?:&nbsp;)*)&nbsp;/g, '$1 '));
 }
 
 /**

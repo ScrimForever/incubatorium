@@ -410,7 +410,8 @@ function recusa(code: string): ApiError {
 }
 
 /** Uma linha da lista: quem é o plano sai da etapa 1, que pode não existir ainda. */
-function resumoDe(plano: Questionario): PlanoResumo {
+/** O resumo de lista a partir do plano inteiro: quem já leu o plano não precisa do `/todos`. */
+export function resumoDe(plano: Questionario): PlanoResumo {
   const etapa1 = plano.json_questionario?.['1'];
   return {
     usuario_email: plano.usuario_email ?? '',

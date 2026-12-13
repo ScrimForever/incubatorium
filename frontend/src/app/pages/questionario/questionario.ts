@@ -68,6 +68,8 @@ import { ImprimirPlano } from '../../shared/components/imprimir-plano/imprimir-p
 import { DesignarAvaliadoresModal } from '../../shared/components/designar-avaliadores-modal/designar-avaliadores-modal';
 import { VisualizadorArquivo } from '../../shared/components/visualizador-arquivo/visualizador-arquivo';
 import { Mascara, mascararValorSalvo } from '../../shared/directives/mascara';
+import { focarSemRolar, rolarAte, rolarAteCampo } from '../../shared/rolagem/rolagem';
+import { ComAlteracoes } from '../../core/guards/saida-guard';
 import { salvarComo } from '../../shared/salvar-como';
 import {
   acessibilizarEditor,
@@ -138,9 +140,10 @@ interface Passo {
   styleUrl: './questionario.scss',
   host: {
     '(document:keydown.escape)': 'fecharDialogos()',
+    '(window:beforeunload)': 'avisarAoFechar($event)',
   },
 })
-export class Questionario implements OnInit {
+export class Questionario implements OnInit, ComAlteracoes {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(Auth);
   private readonly usuarios = inject(UsuariosService);
@@ -1082,7 +1085,34 @@ export class Questionario implements OnInit {
    * caía no meio da seguinte.
    */
   private voltarAoTopo(): void {
-    window.scrollTo({ top: 0 });
+    afterNextRender(
+      () => {
+        rolarAte(0);
+        focarSemRolar(this.host.nativeElement.querySelector('#quest-titulo'));
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * Respostas ainda não gravadas: a etapa do incubado ou da coordenação com campo
+   * mexido, ou a nota do avaliador em rascunho. A `saidaGuard` e o fechar da aba
+   * perguntam antes de jogar isso fora.
+   */
+  temAlteracoes(): boolean {
+    if (this.enviando()) {
+      return false;
+    }
+    if (!this.ehAvaliacao() || this.ehCoordenacao()) {
+      return this.form().dirty;
+    }
+    return this.etapaSuja(this.numero());
+  }
+
+  protected avisarAoFechar(evento: BeforeUnloadEvent): void {
+    if (this.temAlteracoes()) {
+      evento.preventDefault();
+    }
   }
 
   /**
@@ -1099,11 +1129,10 @@ export class Questionario implements OnInit {
         );
         const alvo = erro?.closest('.form-group, .quest-anexos') ?? erro;
         if (!alvo) {
-          this.voltarAoTopo();
+          rolarAte(0);
           return;
         }
-        const topo = raiz.querySelector('.quest-topo')?.getBoundingClientRect().height ?? 0;
-        window.scrollTo({ top: alvo.getBoundingClientRect().top + window.scrollY - topo - 16 });
+        rolarAteCampo(alvo, raiz.querySelector('.quest-topo'));
       },
       { injector: this.injector },
     );

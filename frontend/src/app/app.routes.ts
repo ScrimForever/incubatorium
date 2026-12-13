@@ -1,3 +1,4 @@
+import { saidaGuard } from './core/guards/saida-guard';
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { APP_ROUTES } from './core/constants/app-constants';
@@ -62,6 +63,7 @@ export const routes: Routes = [
     path: 'questionario',
     title: 'TecCampos - Questionário Plano de Negócios',
     canActivate: [authGuard, questionarioGuard],
+    canDeactivate: [saidaGuard],
     loadComponent: () => import('./pages/questionario/questionario').then((m) => m.Questionario),
   },
   {
@@ -97,6 +99,7 @@ export const routes: Routes = [
     title: 'TecCampos - Avaliar plano',
     data: { modo: 'avaliacao' },
     canActivate: [authGuard, avaliadorGuard],
+    canDeactivate: [saidaGuard],
     loadComponent: () => import('./pages/questionario/questionario').then((m) => m.Questionario),
   },
   {
@@ -159,10 +162,21 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/monitoramento/monitoramento').then((m) => m.Monitoramento),
   },
   {
+    // Um monitoramento já enviado, como foi gravado: só leitura, sem envio.
+    path: 'monitoramento/:email/:registro',
+    title: 'TecCampos - Monitoramento enviado',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./pages/monitoramento-empresa/monitoramento-empresa').then(
+        (m) => m.MonitoramentoEmpresa,
+      ),
+  },
+  {
     // O formulário de uma empresa, em etapas como o questionário.
     path: 'monitoramento/:email',
     title: 'TecCampos - Monitoramento da empresa',
     canActivate: [authGuard, adminGuard],
+    canDeactivate: [saidaGuard],
     loadComponent: () =>
       import('./pages/monitoramento-empresa/monitoramento-empresa').then(
         (m) => m.MonitoramentoEmpresa,
