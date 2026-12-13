@@ -1,3 +1,5 @@
+import { limparHtml } from './limpar-html';
+
 const ESCAPES: Readonly<Record<string, string>> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -7,11 +9,15 @@ const ESCAPES: Readonly<Record<string, string>> = {
 
 /**
  * Converte texto puro (com `\n`) em parágrafos HTML: sem isso o Quill junta
- * todas as linhas num parágrafo só. Valor que já começa com tag passa intacto.
+ * todas as linhas num parágrafo só. Valor que já começa com tag passa só pela
+ * limpeza (`limparHtml`): é por aqui que todo HTML gravado chega à tela.
  */
 export function textoParaHtml(valor: string): string {
-  if (!valor.trim() || valor.trimStart().startsWith('<')) {
+  if (!valor.trim()) {
     return valor;
+  }
+  if (valor.trimStart().startsWith('<')) {
+    return limparHtml(valor);
   }
   return valor
     .split(/\r?\n/)

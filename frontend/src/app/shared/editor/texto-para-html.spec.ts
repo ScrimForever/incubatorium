@@ -20,6 +20,10 @@ describe('textoParaHtml', () => {
     expect(textoParaHtml(html)).toBe(html);
   });
 
+  it('tira script do HTML gravado antes de chegar à tela', () => {
+    expect(textoParaHtml('<p>ok</p><img src=x onerror="alert(1)">')).toBe('<p>ok</p><img src="x">');
+  });
+
   it('devolve vazio como vazio, para o obrigatório continuar valendo', () => {
     expect(textoParaHtml('')).toBe('');
   });
