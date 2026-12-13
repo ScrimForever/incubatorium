@@ -55,6 +55,7 @@ describe('MonitoramentoService', () => {
       .expectOne((r) => r.url === '/api/monitoramento' && r.method === 'GET')
       .flush({ mensagem: 'Monitoramento não encontrado.' }, { status: 404, statusText: 'NF' });
     const req = backend.expectOne((r) => r.url === '/api/monitoramento' && r.method === 'POST');
+    expect(req.request.body.status_monitoramento).toBe('aprovado');
     expect(req.request.body.json_monitoramento.empresas['a@x.com'][0]).toEqual(
       expect.objectContaining({ numero: 2, respostas: { nota: '5' } }),
     );
@@ -68,6 +69,7 @@ describe('MonitoramentoService', () => {
     backend.expectOne('/api/monitoramento/todos').flush([meu]);
     backend.expectOne((r) => r.url === '/api/monitoramento' && r.method === 'GET').flush(meu);
     const req = backend.expectOne((r) => r.url === '/api/monitoramento' && r.method === 'PUT');
+    expect(req.request.body.status_monitoramento).toBe('aprovado');
     const empresas = req.request.body.json_monitoramento.empresas;
     expect(empresas['a@x.com'].length).toBe(2);
     expect(empresas['b@x.com'].length).toBe(1);

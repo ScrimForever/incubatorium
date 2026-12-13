@@ -26,6 +26,7 @@ interface Registro {
 }
 interface Documento {
   id: number;
+  status_monitoramento: string;
   json_monitoramento: { empresas?: Record<string, Registro[]> } | null;
 }
 
@@ -34,6 +35,7 @@ test.describe.configure({ mode: 'serial' });
 let empresa: { email: string; id: string };
 let admin2: { email: string; id: string };
 let original: Documento['json_monitoramento'] = null;
+let statusOriginal = 'iniciado';
 let tinhaDocumento = false;
 
 async function cabecalho(request: APIRequestContext, email: string) {
@@ -63,7 +65,9 @@ test.beforeAll(async ({ request }) => {
   const headers = await tokenAdmin(request);
   const meu = await request.get(`${API}/monitoramento`, { headers });
   tinhaDocumento = meu.ok();
-  original = tinhaDocumento ? ((await meu.json()) as Documento).json_monitoramento : null;
+  const doc = tinhaDocumento ? ((await meu.json()) as Documento) : null;
+  original = doc?.json_monitoramento ?? null;
+  statusOriginal = doc?.status_monitoramento ?? 'iniciado';
 });
 
 test.afterAll(async ({ request }) => {
@@ -71,7 +75,7 @@ test.afterAll(async ({ request }) => {
   if (tinhaDocumento) {
     await request.put(`${API}/monitoramento`, {
       headers,
-      data: { status_monitoramento: 'iniciado', json_monitoramento: original ?? {} },
+      data: { status_monitoramento: statusOriginal, json_monitoramento: original ?? {} },
     });
   } else {
     // O documento nasceu no teste: o backend não apaga, então fica vazio.
@@ -308,6 +312,11 @@ test('dois admins somam a contagem e o 6º fecha a empresa', async ({ page, requ
   // Admin 1 já tem documento: o envio atualiza (PUT).
   expect(await confirmar(page)).toEqual({ status: 200, metodo: 'PUT' });
   regs = await registrosDa(request);
+  // Enviar pela tela marca o documento do admin como aprovado (antes estava iniciado).
+  const depois = (await (
+    await request.get(`${API}/monitoramento`, { headers })
+  ).json()) as Documento;
+  expect(depois.status_monitoramento).toBe('aprovado');
   expect(regs.map((r) => r.numero)).toEqual([1, 2, 3, 4, 5, 6]);
 
   // Completa: a tabela mostra "Concluídos" e o formulário recusa o 7º.

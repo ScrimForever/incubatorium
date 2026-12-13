@@ -56,8 +56,9 @@ export class MonitoramentoService {
         };
         const json: DocumentoMonitoramento = meu?.json_monitoramento ?? {};
         const corpo = {
-          // Obrigatório no backend; o documento do admin não tem fluxo de status.
-          status_monitoramento: meu?.status_monitoramento ?? 'iniciado',
+          // Decisão do usuário (12/12/2026): enviar marca o documento como `aprovado`.
+          // O campo é um só por admin, então vale para todas as empresas dele.
+          status_monitoramento: 'aprovado',
           json_monitoramento: {
             ...json,
             empresas: { ...json.empresas, [email]: [...(json.empresas?.[email] ?? []), registro] },
