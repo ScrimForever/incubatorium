@@ -236,6 +236,19 @@
   gap: 8px;
 }
 
+/* Forma de ingresso ao lado do Avaliador, mesma largura dos dois (14/12/2026). */
+.mon-par {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+@media (max-width: 760px) {
+  .mon-par {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .mon-cep-linha input {
   min-width: 0;
 }

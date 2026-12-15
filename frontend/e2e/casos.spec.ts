@@ -198,16 +198,6 @@ test.describe('Planos de negócio', () => {
     await apagarMassa(request, massa);
   });
 
-  test('P1. aprovar fica travado com 8 das 9 notas', async ({ page, request }) => {
-    const json = comNoveNotas(planoCompleto('Oito notas PW'), massa.consultor);
-    json['9'] = { ...(json['9'] as Record<string, unknown>), avaliacao: null };
-    await gravarPlano(request, massa.planoId, 'aguardando_aprovacao', json);
-    await entrar(page, 'admin');
-    await page.goto(`/planos-de-negocio/${massa.incubado}`);
-    await expect(page.getByRole('button', { name: 'Aprovar', exact: true })).toBeDisabled();
-    await print(page, 'P1-aprovar-travado-8-notas');
-  });
-
   test('P2. consultor edita a própria nota depois de salvar', async ({ page, request }) => {
     await entrarComo(page, massa.consultor, SENHA);
     await page.goto(`/planos-de-negocio/${massa.incubado}`);
@@ -226,6 +216,29 @@ test.describe('Planos de negócio', () => {
       avaliacao: { nota: number };
     };
     expect(etapa1.avaliacao.nota).toBe(2);
+  });
+
+  test('P2b. o campo de notas e observações só libera depois de uma nota de 1 a 5 (14/12/2026)', async ({
+    page,
+  }) => {
+    await entrarComo(page, massa.consultor, SENHA);
+    await page.goto(`/planos-de-negocio/${massa.incubado}`);
+    const botaoSalvar = page.getByRole('button', { name: 'Salvar avaliação' });
+    const editor = page.locator('.aval-comentario-editor .ql-editor');
+
+    // Sem nota: nem o botão de salvar nem o campo de notas e observações liberam.
+    await expect(botaoSalvar).toBeDisabled();
+    await expect(editor).toHaveAttribute('contenteditable', 'false');
+
+    // Escolhe a nota: campo libera e o botão habilita.
+    await page.locator('.aval-valor.nota-3').click();
+    await expect(editor).toHaveAttribute('contenteditable', 'true');
+    await expect(botaoSalvar).toBeEnabled();
+    await editor.click();
+    await page.keyboard.type('Nota e comentário juntos.');
+    await expect(botaoSalvar).toBeEnabled();
+    await botaoSalvar.click();
+    await expect(page.getByText('Nota e comentário juntos.')).toBeVisible();
   });
 
   test('P3. consultor não designado não lê o plano pela URL', async ({ page, request }) => {
@@ -339,8 +352,13 @@ test.describe('Planos de negócio', () => {
     const grupo = page.getByRole('group', { name: 'Filtrar por situação' });
     await grupo.getByRole('button', { name: 'Aguardando aprovação', exact: true }).click();
     await expect(page.locator('.tabela tbody tr').first()).toBeVisible();
+    // Já designado, o selo diz "Aguardando aprovador" em vez do status (14/12/2026) — a
+    // aba ainda é por status_questionario, então aceita os dois textos.
     await expect(
-      page.locator('.tabela tbody tr').filter({ hasNotText: 'Aguardando aprovação' }),
+      page
+        .locator('.tabela tbody tr')
+        .filter({ hasNotText: 'Aguardando aprovação' })
+        .filter({ hasNotText: 'Aguardando aprovador' }),
     ).toHaveCount(0);
     await print(page, 'P8-aba-aguardando');
   });

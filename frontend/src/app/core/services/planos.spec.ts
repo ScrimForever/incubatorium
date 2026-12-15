@@ -83,6 +83,7 @@ describe('PlanosService', () => {
         atualizado_em: null,
         nome_proponente: 'Ana Souza',
         nome_negocio: 'NutriData',
+        avaliadoAdmin: false,
       },
       {
         usuario_email: 'bruno@teccampos.com',
@@ -91,8 +92,20 @@ describe('PlanosService', () => {
         atualizado_em: null,
         nome_proponente: '',
         nome_negocio: '',
+        avaliadoAdmin: false,
       },
     ]);
+  });
+
+  it('resume avaliadoAdmin do avaliado_admin, para a lista saber se já foi designado (14/12/2026)', () => {
+    let lista: PlanoResumo[] = [];
+    service.listar().subscribe((planos) => (lista = planos));
+    http
+      .expectOne('/api/questionario/todos')
+      .flush([{ ...TODOS[0], avaliado_admin: true }, TODOS[1]]);
+
+    expect(lista[0].avaliadoAdmin).toBe(true);
+    expect(lista[1].avaliadoAdmin).toBe(false);
   });
 
   it('o false da rota (falha de banco) vira lista vazia', () => {
@@ -266,47 +279,6 @@ describe('PlanosService', () => {
       expect(erro?.code).toBe('PLANO_FORA_DE_ANALISE');
     });
 
-    it('devolver não exige nota: grava rejeitado com o motivo e quem devolveu', () => {
-      eu = admin;
-      service.devolver('ana@teccampos.com', ' Faltou o financeiro. ').subscribe();
-      http.expectOne('/api/questionario/todos').flush(planoDaAna());
-
-      const pedido = gravacao();
-      const corpo = pedido.request.body as QuestionarioEntrada;
-      expect(corpo.status_questionario).toBe('rejeitado');
-      expect(corpo.json_questionario.decisao).toEqual(
-        expect.objectContaining({
-          status: 'rejeitado',
-          por: 'coordenacao@teccampos.com',
-          justificativa: 'Faltou o financeiro.',
-        }),
-      );
-      ecoar(pedido);
-    });
-
-    it('devolver sem motivo não grava', () => {
-      eu = admin;
-      let erro: ApiError | undefined;
-      service
-        .devolver('ana@teccampos.com', '   ')
-        .subscribe({ error: (e: ApiError) => (erro = e) });
-      http.expectOne('/api/questionario/todos').flush(planoDaAna());
-
-      http.expectNone('/api/questionario/7');
-      expect(erro?.code).toBe('JUSTIFICATIVA_OBRIGATORIA');
-    });
-
-    it('o avaliador nao devolve', () => {
-      eu = avaliador;
-      let erro: ApiError | undefined;
-      service
-        .devolver('ana@teccampos.com', 'motivo')
-        .subscribe({ error: (e: ApiError) => (erro = e) });
-      http.expectOne('/api/questionario/todos').flush(planoDaAna());
-
-      expect(erro?.code).toBe('DECISAO_RESTRITA_COORDENACAO');
-    });
-
     it('corrigir troca so as respostas: nota, ajuste, anexo e status ficam', () => {
       eu = admin;
       const corrigido = documentoVazio();
@@ -328,18 +300,6 @@ describe('PlanosService', () => {
       expect(corpo.json_questionario['2'].avaliacao?.avaliador).toBe('outro@teccampos.com');
       expect(corpo.json_questionario['6'].arquivos.map((a) => a.nome)).toEqual(['real.pdf']);
       ecoar(pedido);
-    });
-
-    it('devolver recusa plano que nao esta em analise', () => {
-      eu = admin;
-      let erro: ApiError | undefined;
-      service
-        .devolver('ana@teccampos.com', 'motivo')
-        .subscribe({ error: (e: ApiError) => (erro = e) });
-      http.expectOne('/api/questionario/todos').flush(planoDaAna('pendente'));
-
-      http.expectNone('/api/questionario/7');
-      expect(erro?.code).toBe('PLANO_FORA_DE_DECISAO');
     });
 
     it('reabrir leva o plano devolvido a pendente e guarda o motivo', () => {
@@ -386,7 +346,7 @@ describe('PlanosService', () => {
       expect(erro?.code).toBe('REABERTURA_RESTRITA_COORDENACAO');
     });
 
-    it('designar só grava a designação: nenhum PUT, o status não muda', () => {
+    it('designar grava a designação e tenta o status novo, mas segue valendo se a API recusar', () => {
       eu = admin;
       let feito = false;
       service
@@ -401,7 +361,20 @@ describe('PlanosService', () => {
         avaliadores: ['carla@teccampos.com'],
       });
       designacao.flush({});
-      http.expectNone('/api/questionario/7');
+
+      // Tentativa de status novo (divergência 19 do CLAUDE.md): a API ainda não aceita
+      // o valor, e a designação continua valendo mesmo com o 422.
+      const tentativa = http.expectOne('/api/questionario/7');
+      expect(tentativa.request.method).toBe('PUT');
+      expect(tentativa.request.body).toEqual({
+        status_questionario: 'aguardando_aprovador',
+        json_questionario: planoDaAna().find((p) => p.usuario_email === 'ana@teccampos.com')!
+          .json_questionario,
+      });
+      tentativa.flush(
+        { detail: 'status inválido' },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
       expect(feito).toBe(true);
     });
 
@@ -417,35 +390,6 @@ describe('PlanosService', () => {
 
       http.expectNone('/api/questionario-selecionado-avaliadores');
       expect(erros).toEqual(['AVALIADOR_OBRIGATORIO', 'DECISAO_RESTRITA_COORDENACAO']);
-    });
-
-    it('aprovar exige as nove etapas avaliadas', () => {
-      eu = admin;
-      let erro: ApiError | undefined;
-      service.aprovar('ana@teccampos.com').subscribe({ error: (e: ApiError) => (erro = e) });
-      http.expectOne('/api/questionario/todos').flush(planoDaAna());
-
-      http.expectNone('/api/questionario/7');
-      expect(erro?.code).toBe('ETAPAS_PENDENTES');
-    });
-
-    it('aprovar com as nove notas grava aprovado e quem aprovou', () => {
-      eu = admin;
-      const todos = planoDaAna();
-      const json = todos[0].json_questionario as JsonQuestionario;
-      for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-        json[String(n) as '1'].avaliacao = { avaliador: 'a@x', nota: 4, comentario: '' };
-      }
-      let plano: Questionario | undefined;
-      service.aprovar('ana@teccampos.com').subscribe((p) => (plano = p));
-      http.expectOne('/api/questionario/todos').flush(todos);
-
-      const pedido = gravacao();
-      const corpo = pedido.request.body as QuestionarioEntrada;
-      expect(corpo.status_questionario).toBe('aprovado');
-      expect(corpo.json_questionario.decisao?.por).toBe('coordenacao@teccampos.com');
-      ecoar(pedido);
-      expect(plano?.status_questionario).toBe('aprovado');
     });
 
     it('plano que sumiu da lista vira erro, sem gravar', () => {

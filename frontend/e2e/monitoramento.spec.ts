@@ -37,9 +37,9 @@ test('admin abre o Monitoramento: tabela por empresa e formulário em etapas', a
   await page.getByRole('button', { name: 'Próximo' }).click();
 
   await expect(page.getByRole('heading', { name: 'Eixo Empreendedor' })).toBeVisible();
-  // Etapa em blocos; equipe e titulação saíram a pedido do Scrim (12/12/2026).
+  // Etapa em blocos; equipe e titulação voltaram em 14/12/2026, auto-preenchidas pela etapa 4 do plano.
   await expect(page.getByRole('heading', { name: 'Avaliação do eixo' })).toBeVisible();
-  await expect(page.getByText('Qual o número total de pessoas na equipe?')).toHaveCount(0);
+  await expect(page.getByText('Qual o número total de pessoas na equipe?')).toBeVisible();
 });
 
 test('o Power BI do monitoramento fica na Visão geral do admin', async ({ page }) => {

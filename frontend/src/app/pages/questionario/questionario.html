@@ -65,28 +65,12 @@
             {{ nome }} ·
           }
           {{ email() }}
-          <span [class]="'selo selo--' + statusPlano()">{{ rotuloStatusPlano() }}</span>
+          <span [class]="classeStatusPlano()">{{ rotuloStatusPlano() }}</span>
         </p>
         @if (podeDecidir()) {
           <div class="quest-decisao">
-            <button
-              type="button"
-              class="btn btn--secundario quest-devolver"
-              (click)="abrirDevolucao()"
-            >
-              Devolver
-            </button>
             <button type="button" class="btn btn--secundario" (click)="abrirDesignacao()">
-              Enviar para avaliação
-            </button>
-            <button
-              type="button"
-              class="btn btn--verde"
-              [disabled]="!todasAvaliadas()"
-              [title]="todasAvaliadas() ? '' : 'Libera quando as nove etapas tiverem nota.'"
-              (click)="abrirAprovacao()"
-            >
-              Aprovar
+              {{ jaDesignado() ? 'Reenviar para avaliação' : 'Enviar para avaliação' }}
             </button>
           </div>
         } @else if (statusPlano() === 'rejeitado') {
@@ -99,7 +83,7 @@
       <p class="quest-subtitulo">
         @if (ehColaborador()) {
           Leitura do plano de {{ email() }}, com a nota de cada etapa já avaliada.
-          <span [class]="'selo selo--' + statusPlano()">{{ rotuloStatusPlano() }}</span>
+          <span [class]="classeStatusPlano()">{{ rotuloStatusPlano() }}</span>
         } @else {
           Leitura do plano de {{ email() }}. Dê a sua nota e o comentário em cada etapa — as
           respostas não podem ser alteradas aqui.
@@ -248,6 +232,92 @@
                 }
               </div>
             }
+            <fieldset class="form-group quest-grade-largo">
+              <legend class="rotulo">
+                Município de origem <span class="obrigatorio" aria-hidden="true">*</span>
+              </legend>
+              <div class="quest-municipio">
+                <!-- Em leitura vale o município gravado: o CEP não tem o que buscar. -->
+                @if (!somenteLeitura()) {
+                  <div>
+                    <label for="quest-cep" class="quest-sublabel">CEP (opcional)</label>
+                    <div class="quest-cep-linha">
+                      <input
+                        id="quest-cep"
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="9"
+                        placeholder="00000-000"
+                        [value]="cep()"
+                        (input)="digitarCep($event)"
+                        (keydown.enter)="$event.preventDefault(); buscarCep()"
+                      />
+                      <button
+                        type="button"
+                        class="btn btn--secundario"
+                        [disabled]="buscandoCep()"
+                        (click)="buscarCep()"
+                      >
+                        {{ buscandoCep() ? 'Buscando...' : 'Buscar' }}
+                      </button>
+                    </div>
+                  </div>
+                }
+                <div>
+                  <label for="quest-municipio_uf" class="quest-sublabel">Estado</label>
+                  <select
+                    id="quest-municipio_uf"
+                    class="quest-select"
+                    aria-required="true"
+                    [disabled]="somenteLeitura()"
+                    (change)="escolherUf($event)"
+                  >
+                    <option value="" [selected]="!municipioUf()">Selecione o estado</option>
+                    @for (uf of ufs; track uf.sigla) {
+                      <option [value]="uf.sigla" [selected]="municipioUf() === uf.sigla">
+                        {{ uf.sigla }} — {{ uf.nome }}
+                      </option>
+                    }
+                  </select>
+                </div>
+                <div>
+                  <label for="quest-municipio" class="quest-sublabel">Município</label>
+                  <select
+                    id="quest-municipio"
+                    class="quest-select"
+                    aria-required="true"
+                    [disabled]="somenteLeitura() || !municipioUf() || carregandoMunicipios()"
+                    (change)="escolherMunicipio($event)"
+                  >
+                    <option value="" [selected]="!form().get('municipio')?.value">
+                      {{
+                        carregandoMunicipios()
+                          ? 'Carregando...'
+                          : municipioUf()
+                            ? 'Selecione o município'
+                            : 'Escolha o estado antes'
+                      }}
+                    </option>
+                    @for (m of municipios(); track m) {
+                      <option [value]="m" [selected]="form().get('municipio')?.value === m">
+                        {{ m }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              </div>
+              @if (erroMunicipio()) {
+                <span class="field-error" role="alert">{{ erroMunicipio() }}</span>
+              } @else if (
+                !somenteLeitura() &&
+                (form().controls['municipio_uf'].invalid || form().controls['municipio'].invalid) &&
+                (form().controls['municipio_uf'].touched ||
+                  form().controls['municipio'].touched ||
+                  tentouAvancar())
+              ) {
+                <span class="field-error">Escolha o estado e o município.</span>
+              }
+            </fieldset>
           </div>
         }
 
@@ -535,7 +605,7 @@
         @if (formularioAberto()) {
           <quill-editor
             class="aval-comentario-editor"
-            [readOnly]="false"
+            [readOnly]="!valorEmTela()"
             [placeholder]="placeholderComentario()"
             [valueGetter]="valorDoEditor"
             (onEditorCreated)="aoCriarEditorAvaliacao($event)"
@@ -700,23 +770,13 @@
               }
             </div>
             <div class="form-group">
-              <label for="membro-formacao"
-                >Curso / área de formação
-                <span class="obrigatorio" aria-hidden="true">*</span></label
-              >
+              <label for="membro-formacao">Curso / área de formação</label>
               <app-campo-sugestoes
                 inputId="membro-formacao"
                 formControlName="formacao_academica"
                 [opcoes]="formacoes"
-                [obrigatorio]="true"
-                [placeholder]="'Ex.: Engenharia de Produção'"
+                [placeholder]="'Selecione'"
               />
-              @if (
-                formMembro.controls.formacao_academica.invalid &&
-                formMembro.controls.formacao_academica.touched
-              ) {
-                <span class="field-error">Informe a formação.</span>
-              }
             </div>
           </div>
           <div class="form-group">
@@ -960,97 +1020,6 @@
           } @else {
             Reabrir plano
           }
-        </button>
-      </footer>
-    </div>
-  </div>
-}
-
-@if (confirmandoAprovacao()) {
-  <div class="overlay">
-    <div
-      #dialogoAprovacao
-      class="modal"
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="aprovacao-titulo"
-      tabindex="-1"
-      (keydown.tab)="prenderTab($event, false, dialogoAprovacao)"
-      (keydown.shift.tab)="prenderTab($event, true, dialogoAprovacao)"
-    >
-      <header class="modal-header">
-        <h2 id="aprovacao-titulo">Aprovar plano</h2>
-        <button type="button" class="close" aria-label="Fechar" (click)="fecharAprovacao()">
-          &times;
-        </button>
-      </header>
-      <div class="modal-body">
-        <p>As nove etapas têm nota. O plano passa a <strong>Aprovado</strong>.</p>
-      </div>
-      <footer class="modal-footer">
-        <button type="button" class="btn btn--secundario" (click)="fecharAprovacao()">
-          Cancelar
-        </button>
-        <button
-          type="button"
-          class="btn btn--verde"
-          [disabled]="salvandoAprovacao()"
-          (click)="confirmarAprovacao()"
-        >
-          {{ salvandoAprovacao() ? 'Aprovando…' : 'Aprovar plano' }}
-        </button>
-      </footer>
-    </div>
-  </div>
-}
-
-@if (devolvendo()) {
-  <div class="overlay">
-    <div
-      #dialogoDevolucao
-      class="modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="devolucao-titulo"
-      tabindex="-1"
-      (keydown.tab)="prenderTab($event, false, dialogoDevolucao)"
-      (keydown.shift.tab)="prenderTab($event, true, dialogoDevolucao)"
-    >
-      <header class="modal-header">
-        <h2 id="devolucao-titulo">Devolver plano</h2>
-        <button type="button" class="close" aria-label="Fechar" (click)="fecharDevolucao()">
-          &times;
-        </button>
-      </header>
-
-      <div class="modal-body">
-        <p>
-          O plano fica <strong>Devolvido</strong> e sai da análise. O incubado lê o motivo quando
-          você reabrir o plano para edição.
-        </p>
-        <div class="form-group">
-          <label for="motivo-devolucao">Motivo da devolução</label>
-          <textarea
-            id="motivo-devolucao"
-            rows="4"
-            [value]="motivoDevolucao()"
-            [disabled]="salvandoDevolucao()"
-            (input)="escreverMotivo($event)"
-          ></textarea>
-        </div>
-      </div>
-
-      <footer class="modal-footer">
-        <button type="button" class="btn btn--secundario" (click)="fecharDevolucao()">
-          Cancelar
-        </button>
-        <button
-          type="button"
-          class="btn btn--azul"
-          [disabled]="!motivoValido() || salvandoDevolucao()"
-          (click)="confirmarDevolucao()"
-        >
-          {{ salvandoDevolucao() ? 'Devolvendo…' : 'Devolver plano' }}
         </button>
       </footer>
     </div>

@@ -1,4 +1,4 @@
-import { ETAPAS_MONITORAMENTO } from './etapas';
+import { equipeDoPlano, ETAPAS_MONITORAMENTO, somaDaEquipe } from './etapas';
 import type { MockInstance } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -199,7 +199,7 @@ describe('MonitoramentoEmpresa', () => {
     expect(c.temAlteracoes()).toBe(true);
   });
 
-  it('a etapa vem em blocos com subtítulo e não pergunta mais equipe nem titulação', () => {
+  it('a etapa vem em blocos com subtítulo', () => {
     carregar([PLANO], [{ formacao_academica: 'Administração' }]);
     const c = fixture.componentInstance as unknown as {
       respostas: () => Record<string, string>;
@@ -209,12 +209,34 @@ describe('MonitoramentoEmpresa', () => {
     fixture.detectChanges();
     const blocos = [...el().querySelectorAll('.mon-secao')].map((h) => h.textContent?.trim());
     expect(blocos).toEqual(['Equipe', 'P&D e treinamento', 'Avaliação do eixo']);
-    expect(el().querySelector('#mon-equipe_total')).toBeNull();
     // Toda resposta pré-preenchida tem de cair num campo que existe.
     const nomes = ETAPAS_MONITORAMENTO.flatMap((e) => e.campos.map((x) => x.nome));
     for (const chave of Object.keys(c.respostas())) {
       expect(nomes).toContain(chave);
     }
+  });
+
+  it('equipe e titulação vêm preenchidas pela etapa 4 do plano, e podem ser trocadas (14/12/2026)', () => {
+    carregar(
+      [PLANO],
+      [
+        { formacao_academica: 'Administração' },
+        { formacao_academica: 'Mestrado em Economia' },
+        { formacao_academica: '' },
+      ],
+    );
+    const c = fixture.componentInstance as unknown as {
+      respostas: () => Record<string, string>;
+      numero: { set: (n: number) => void };
+    };
+    expect(c.respostas()['equipe_total']).toBe('3');
+    expect(c.respostas()['titulacao_graduados']).toBe('1');
+    expect(c.respostas()['titulacao_mestres']).toBe('1');
+    expect(c.respostas()['titulacao_ensino_medio']).toBe('1');
+    expect(c.respostas()['titulacao_doutores']).toBe('0');
+    c.numero.set(2);
+    fixture.detectChanges();
+    expect(el().querySelector<HTMLSelectElement>('#mon-equipe_total')?.value).toBe('3');
   });
 
   it('o avaliador vem do nome completo da conta, e o número segue os já enviados', () => {
@@ -339,5 +361,25 @@ describe('MonitoramentoEmpresa', () => {
       carregarRegistro();
       expect(el().textContent).toContain('Este monitoramento não foi encontrado.');
     });
+  });
+});
+
+describe('equipe do plano pela titulação', () => {
+  it('conta pela titulação escolhida e deduz só o membro antigo', () => {
+    const r = equipeDoPlano([
+      { titulacao: 'doutorado', formacao_academica: 'Agronomia' },
+      { titulacao: 'tecnico', formacao_academica: 'Mestrado em Economia' },
+      { formacao_academica: 'Mestrado em Física' },
+    ]);
+    expect(r['titulacao_doutores']).toBe('1');
+    expect(r['titulacao_tecnico']).toBe('1');
+    expect(r['titulacao_mestres']).toBe('1');
+    expect(somaDaEquipe(r)).toBe('');
+  });
+
+  it('avisa quando a soma não bate com o total', () => {
+    const r = { ...equipeDoPlano([{ titulacao: 'graduacao', formacao_academica: 'x' }]) };
+    r['titulacao_tecnico'] = '5';
+    expect(somaDaEquipe(r)).toContain('(6)');
   });
 });

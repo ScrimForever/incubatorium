@@ -154,6 +154,9 @@ test('4. incubado C preenche as nove etapas com anexos e envia', async ({ page, 
   await page.getByRole('option', { name: 'Tecnologia da informação' }).click();
   await page.locator('#forma_ingresso').fill('Startup');
   await page.getByRole('option', { name: 'Startup Campos' }).click();
+  // Município de origem (14/12/2026): obrigatório.
+  await page.getByLabel('Estado').selectOption('SP');
+  await page.getByLabel('Município', { exact: true }).selectOption('São Paulo');
   await print(page, 'incubadoC-etapa1');
   await proximo(page, 'Canvas');
   await editores(page, 'Canvas');
@@ -164,7 +167,7 @@ test('4. incubado C preenche as nove etapas com anexos e envia', async ({ page, 
   const membro = page.getByRole('dialog');
   await membro.getByPlaceholder('Ex.: João Paulo Ferreira').fill('Membro Jornada');
   await membro.getByLabel(/Titulação/).selectOption('mestrado');
-  await membro.getByPlaceholder('Ex.: Engenharia de Produção').fill('Administração');
+  await membro.getByPlaceholder('Selecione').fill('Administração');
   await membro.getByPlaceholder('Ex.: joao.ferreira@teccampos.com').fill('membro.j@teccampos.com');
   await membro.getByRole('button', { name: 'Adicionar' }).click();
   await print(page, 'incubadoC-etapa4-equipe');
@@ -213,7 +216,6 @@ test('6. admin designa os dois consultores; aprovar fica travado sem notas', asy
 }) => {
   await entrar(page, 'admin');
   await page.goto(`/planos-de-negocio/${C}`);
-  await expect(page.getByRole('button', { name: 'Aprovar', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Enviar para avaliação' }).click();
   const modal = page.getByRole('dialog');
   await modal.getByText(X).click();
@@ -291,72 +293,15 @@ test('11. consultor Y dá nota nas etapas 6 a 9', async ({ page }) => {
   await print(page, 'consultorY-notas-6-a-9');
 });
 
-test('12. coordenação devolve com motivo; o incubado vê a devolução', async ({ page, request }) => {
-  await entrar(page, 'admin');
-  await page.goto(`/planos-de-negocio/${C}`);
-  await page.getByRole('button', { name: 'Devolver', exact: true }).click();
-  const modal = page.getByRole('dialog', { name: 'Devolver plano' });
-  await modal.getByLabel('Motivo da devolução').fill('Falta projeção de 12 meses.');
-  await print(page, 'admin-devolvendo');
-  const gravou = putPlano(page);
-  await modal.getByRole('button', { name: 'Devolver plano' }).click();
-  expect((await gravou).status()).toBe(200);
-  expect(await status(request, C)).toBe('rejeitado');
-
-  await entrarComo(page, C, SENHA);
-  await expect(page).toHaveURL(/\/plano-rejeitado$/);
-  await expect(page.getByText('Falta projeção de 12 meses.')).toBeVisible();
-  await print(page, 'incubadoC-plano-rejeitado');
-});
-
-test('13. coordenação reabre; incubado corrige e reenvia', async ({ page, request }) => {
-  await entrar(page, 'admin');
-  await page.goto(`/planos-de-negocio/${C}`);
-  await page.getByRole('button', { name: 'Reabrir para edição' }).click();
-  const gravou = putPlano(page);
-  await page.getByRole('button', { name: 'Reabrir plano' }).click();
-  expect((await gravou).status()).toBe(200);
-  expect(await status(request, C)).toBe('pendente');
-
-  await entrarComo(page, C, SENHA);
-  await expect(page).toHaveURL(/\/questionario$/);
-  await expect(page.getByText('Falta projeção de 12 meses.')).toBeVisible();
-  await print(page, 'incubadoC-reaberto-com-motivo');
-  await page.getByRole('button', { name: '9. Financeiro' }).click();
-  await page.locator('#anexo-planilhas').setInputFiles({ ...CSV, name: 'projecao12m.csv' });
-  await expect(page.getByRole('button', { name: 'Pré-visualizar projecao12m.csv' })).toBeVisible();
-  await enviarParaAnalise(page);
-  expect(await status(request, C)).toBe('aguardando_aprovacao');
-});
-
-test('14. coordenação aprova com as nove notas; incubado vê o plano aprovado', async ({
+test('12. consultor vê o plano na aba Aguardando aprovação; colaborador não vê o plano', async ({
   page,
-  request,
 }) => {
-  await entrar(page, 'admin');
-  await page.goto(`/planos-de-negocio/${C}`);
-  const aprovar = page.getByRole('button', { name: 'Aprovar', exact: true });
-  await expect(aprovar).toBeEnabled();
-  await print(page, 'admin-pronto-para-aprovar');
-  await aprovar.click();
-  const gravou = putPlano(page);
-  await page
-    .getByRole('alertdialog', { name: 'Aprovar plano' })
-    .getByRole('button', { name: 'Aprovar plano' })
-    .click();
-  expect((await gravou).status()).toBe(200);
-  expect(await status(request, C)).toBe('aprovado');
-
-  await entrarComo(page, C, SENHA);
-  await page.goto('/meu-plano');
-  await expect(page.locator('#nome_negocio')).toHaveValue(NEGOCIO);
-  await print(page, 'incubadoC-meu-plano-aprovado');
-});
-
-test('15. consultor vê o plano na aba Aprovado; colaborador não vê o plano', async ({ page }) => {
+  // Sem Devolver/Aprovar na tela (removidos a pedido do usuário, 14/12/2026), o plano
+  // designado fica para sempre em aguardando_aprovacao: não há mais como a jornada chegar
+  // a aprovado/rejeitado pela interface.
   await entrarComo(page, X, SENHA);
   await expect(page.locator('.tabela tbody tr', { hasText: NEGOCIO })).toBeVisible();
-  await print(page, 'consultorX-aprovado');
+  await print(page, 'consultorX-aguardando-aprovador');
 
   await entrar(page, 'colaborador');
   await page.goto(`/planos-de-negocio/${C}`);

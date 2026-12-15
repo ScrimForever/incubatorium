@@ -146,38 +146,25 @@ export class PlanosService {
     });
   }
 
-  /**
-   * A coordenação devolve o plano em análise, com motivo, sem esperar nota:
-   * as notas só existem depois da aprovação, quando os designados avaliam.
-   */
-  devolver(email: string, motivo: string): Observable<Questionario> {
-    return this.alterar(email, (plano, eu) => {
-      exigirAnalise(plano, eu);
-      const justificativa = motivo.trim();
-      if (!justificativa) {
-        throw recusa('JUSTIFICATIVA_OBRIGATORIA');
-      }
-      return {
-        status_questionario: 'rejeitado',
-        json_questionario: comDecisao(
-          plano.json_questionario,
-          'rejeitado',
-          eu.email,
-          justificativa,
-        ),
-      };
-    });
-  }
-
   /** Quem pode ser designado: consultores. Rota só da coordenação . */
   avaliadores(): Observable<Avaliador[]> {
     return this.api.get<Avaliador[]>(API_ROUTES.designacao.avaliadores);
   }
 
   /**
-   * A coordenação escolhe quem avalia — e só isso: o plano continua em
-   * `aguardando_aprovacao` (decisão de 19/11/2026). Os designados dão nota e
-   * podem pedir ajuste; depois a coordenação aprova (`aprovar`) ou devolve.
+   * A coordenação escolhe quem avalia. O plano continua de verdade em
+   * `aguardando_aprovacao` — o status não muda, decisão de 19/11/2026. Os
+   * designados dão nota e podem pedir ajuste; depois a coordenação aprova
+   * (`aprovar`) ou devolve.
+   *
+   * Depois do POST, uma segunda escrita **tenta** gravar `aguardando_aprovador`
+   * de verdade (pedido do usuário em 15/12/2026, a caminho do que a divergência
+   * 19 do CLAUDE.md pede ao Scrim: um 6º valor no `StatusEnum`). Hoje o
+   * `StatusEnum` do backend é fechado nos cinco valores de sempre e a API
+   * recusa com `422` — por isso o erro é engolido (`catchError`) e a designação
+   * segue valendo mesmo assim; o selo da tela continua calculado por
+   * `avaliado_admin` (`jaDesignado`), sem depender deste `PUT`. Quando o Scrim
+   * liberar o valor, esta escrita passa a gravar de verdade sem mexer aqui.
    */
   designar(email: string, avaliadores: string[]): Observable<unknown> {
     return forkJoin([this.todos(), this.auth.me()]).pipe(
@@ -194,27 +181,28 @@ export class PlanosService {
         } catch (erro) {
           return throwError(() => erro);
         }
-        return this.api.post<unknown>(API_ROUTES.designacao.selecionar, {
-          questionario_id: lido.id,
-          avaliadores,
-        } satisfies DesignacaoEntrada);
+        return this.api
+          .post<unknown>(API_ROUTES.designacao.selecionar, {
+            questionario_id: lido.id,
+            avaliadores,
+          } satisfies DesignacaoEntrada)
+          .pipe(
+            switchMap((resultado) =>
+              this.tentarAguardandoAprovador(lido).pipe(map(() => resultado)),
+            ),
+          );
       }),
     );
   }
 
-  /** A coordenação aprova o plano em análise, com as nove etapas já avaliadas. */
-  aprovar(email: string): Observable<Questionario> {
-    return this.alterar(email, (plano, eu) => {
-      exigirAnalise(plano, eu);
-      const json = plano.json_questionario;
-      if (NUMEROS_ETAPA.some((n) => !json[String(n) as ChaveEtapa].avaliacao)) {
-        throw recusa('ETAPAS_PENDENTES');
-      }
-      return {
-        status_questionario: 'aprovado',
-        json_questionario: comDecisao(json, 'aprovado', eu.email, ''),
-      };
-    });
+  /** Ver o comentário de `designar`: escrita best-effort, hoje sempre recusada com 422. */
+  private tentarAguardandoAprovador(lido: Questionario): Observable<unknown> {
+    return this.api
+      .put<Questionario>(API_ROUTES.avaliacao.porId(lido.id!), {
+        status_questionario: 'aguardando_aprovador',
+        json_questionario: lido.json_questionario,
+      } as unknown as QuestionarioEntrada)
+      .pipe(catchError(() => of(null)));
   }
 
   /**
@@ -354,25 +342,7 @@ function comAba(
   return { ...json, [aba]: { ...json[aba], ...campos } };
 }
 
-/** O documento com a decisão da coordenação; a justificativa só vale ao devolver. */
-function comDecisao(
-  json: JsonQuestionario,
-  status: 'aprovado' | 'rejeitado',
-  por: string,
-  justificativa: string,
-): JsonQuestionario {
-  return {
-    ...json,
-    decisao: {
-      status,
-      por,
-      em: new Date().toISOString(),
-      justificativa: status === 'rejeitado' ? justificativa : '',
-    },
-  };
-}
-
-/** Aprovar ou devolver na entrada: só a coordenação, e só com o plano em análise. */
+/** Designar na entrada: só a coordenação, e só com o plano em análise. */
 function exigirAnalise(plano: Questionario, eu: SessionUser): void {
   if (eu.role !== 'admin') {
     throw recusa('DECISAO_RESTRITA_COORDENACAO');
@@ -392,8 +362,6 @@ const MENSAGENS_RECUSA: Record<string, string> = {
   AVALIACAO_RESTRITA_CONSULTOR: 'Quem avalia as etapas é o consultor, não a coordenação.',
   DECISAO_RESTRITA_COORDENACAO: 'Só a coordenação pode aprovar ou devolver um plano.',
   EDICAO_RESTRITA_COORDENACAO: 'Só a coordenação pode corrigir as respostas de um plano.',
-  ETAPAS_PENDENTES: 'Os avaliadores ainda não deram nota nas nove etapas.',
-  JUSTIFICATIVA_OBRIGATORIA: 'Escreva o motivo para devolver o plano.',
   AJUSTE_RESTRITO_AVALIADOR: 'Só o avaliador pode pedir ajuste numa etapa.',
   ETAPA_SEM_AJUSTE: 'A etapa 1 não recebe pedido de ajuste.',
   MENSAGEM_OBRIGATORIA: 'Escreva o que o incubado precisa corrigir.',
@@ -420,5 +388,6 @@ export function resumoDe(plano: Questionario): PlanoResumo {
     atualizado_em: plano.atualizado_em ?? null,
     nome_proponente: etapa1?.nome_proponente ?? '',
     nome_negocio: etapa1?.nome_negocio ?? '',
+    avaliadoAdmin: !!plano.avaliado_admin,
   };
 }

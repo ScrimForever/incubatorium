@@ -69,6 +69,68 @@
   gap: 0 20px;
 }
 
+/* Município do negócio: mesmo padrão do monitoramento semestral (`.mon-escolha`
+   em monitoramento-empresa.scss). É um <fieldset>, que por padrão do navegador
+   vem com borda, min-width e padding — zerado aqui para parecer um .form-group
+   comum, sem caixa à parte; o <legend> também tem padding nativo a zerar. */
+.quest-grade-largo {
+  grid-column: 1 / -1;
+}
+
+fieldset.quest-grade-largo {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+fieldset.quest-grade-largo legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.quest-municipio {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(200px, 1fr) minmax(220px, 1.4fr);
+  gap: 12px 20px;
+  align-items: end;
+}
+
+@media (max-width: 760px) {
+  .quest-municipio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.quest-sublabel {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.quest-cep-linha {
+  display: flex;
+  gap: 8px;
+}
+
+.quest-cep-linha input {
+  min-width: 0;
+}
+
+/* Mesmo tamanho dos outros campos da etapa (.form-group input): sem isto o
+   select ficava maior, com fonte do tamanho padrão do navegador. */
+.quest-select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 2px solid var(--borda-input);
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+  font-size: 14px;
+}
+
 /* ----- equipe ----- */
 
 .quest-equipe-topo {
@@ -131,7 +193,7 @@
 
 .quest-vazio {
   margin-top: 16px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--texto-suave);
 }
 

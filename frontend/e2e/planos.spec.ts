@@ -76,36 +76,6 @@ test('consultor abre o plano designado com a própria nota', async ({ page, requ
   await expect(page.getByText('Observação e2e do consultor')).toBeVisible();
 });
 
-test('coordenação devolve plano em análise com motivo, sem precisar de nota', async ({
-  page,
-  request,
-}) => {
-  await emAnalise(request);
-  await entrar(page, 'admin');
-  await page.goto(`/planos-de-negocio/${massa.incubado}`);
-  await page.getByRole('button', { name: 'Devolver', exact: true }).click();
-
-  const modal = page.getByRole('dialog', { name: 'Devolver plano' });
-  const confirmar = modal.getByRole('button', { name: 'Devolver plano' });
-  await expect(confirmar).toBeDisabled();
-  await modal.getByLabel('Motivo da devolução').fill('Falta o plano financeiro.');
-
-  const gravou = page.waitForResponse(
-    (r) => /\/api\/questionario\/\d+$/.test(r.url()) && r.request().method() === 'PUT',
-  );
-  await confirmar.click();
-  const resposta = await gravou;
-  expect(resposta.status()).toBe(200);
-  const corpo = resposta.request().postDataJSON() as {
-    status_questionario: string;
-    json_questionario: { decisao: { justificativa: string } };
-  };
-  expect(corpo.status_questionario).toBe('rejeitado');
-  expect(corpo.json_questionario.decisao.justificativa).toBe('Falta o plano financeiro.');
-  await expect(page.getByText('Plano devolvido ao incubado.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Reabrir para edição' })).toBeVisible();
-});
-
 test('consultor não vê abas de situação; admin não vê plano de quem não é incubado', async ({
   page,
 }) => {
@@ -128,7 +98,6 @@ test('designar não muda o status; o consultor designado avalia e pode pedir aju
   try {
     await entrar(page, 'admin');
     await page.goto(`/planos-de-negocio/${massa.incubado}`);
-    await expect(page.getByRole('button', { name: 'Aprovar', exact: true })).toBeDisabled();
 
     await page.getByRole('button', { name: 'Enviar para avaliação' }).click();
     const modal = page.getByRole('dialog');
@@ -137,16 +106,26 @@ test('designar não muda o status; o consultor designado avalia e pode pedir aju
     const designou = page.waitForResponse((r) =>
       r.url().endsWith('/api/questionario-selecionado-avaliadores'),
     );
-    const gravouPlano: string[] = [];
-    page.on('request', (r) => {
-      if (r.method() === 'PUT') gravouPlano.push(r.url());
-    });
+    // Depois do POST, uma tentativa best-effort de gravar o status novo (ver
+    // PlanosService.designar / divergência 19 do CLAUDE.md): a API ainda recusa com
+    // 422, por isso o status segue de pé — a designação não deixa de valer.
+    const tentouStatusNovo = page.waitForResponse((r) => /\/api\/questionario\/\d+$/.test(r.url()));
     await modal.getByRole('button', { name: 'Confirmar envio' }).click();
     expect((await designou).status()).toBe(201);
+    const resposta = await tentouStatusNovo;
+    expect(resposta.request().method()).toBe('PUT');
+    expect(resposta.status()).toBe(422);
     await expect(page.getByText('Avaliadores designados.', { exact: false })).toBeVisible();
     await expect(page.getByText('Aguardando aprovação').first()).toBeVisible();
-    expect(gravouPlano).toEqual([]);
+    // Status não muda de verdade (19/11/2026); o rótulo do botão é que avisa que já foi enviado.
+    await expect(page.getByRole('button', { name: 'Reenviar para avaliação' })).toBeVisible();
     expect((await plano(request, massa.incubado)).status_questionario).toBe('aguardando_aprovacao');
+
+    await entrar(page, 'admin');
+    await page.goto('/planos-de-negocio');
+    const linha = page.locator('.tabela tbody tr', { hasText: massa.incubado });
+    await expect(linha.getByText('Aguardando aprovador')).toBeVisible();
+    await expect(linha.getByRole('button', { name: 'Reenviar' })).toBeVisible();
 
     await entrarComo(page, outro.email, SENHA);
     await page.goto(`/planos-de-negocio/${massa.incubado}`);
