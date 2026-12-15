@@ -112,12 +112,20 @@
                     @if (ehAdmin() && linha.emAnalise) {
                       <button
                         type="button"
-                        class="btn btn--verde"
-                        [attr.aria-label]="'Enviar para avaliação o plano de ' + linha.negocio"
+                        class="btn"
+                        [class.btn--verde]="!linha.jaDesignado"
+                        [class.btn--secundario]="linha.jaDesignado"
+                        [attr.aria-label]="
+                          (linha.jaDesignado
+                            ? 'Reenviar para avaliação'
+                            : 'Enviar para avaliação') +
+                          ' o plano de ' +
+                          linha.negocio
+                        "
                         (click)="designar(linha.usuario_email)"
                       >
                         <app-icone nome="equipe" />
-                        Enviar para avaliação
+                        {{ linha.jaDesignado ? 'Reenviar' : 'Enviar para avaliação' }}
                       </button>
                     }
                     <a

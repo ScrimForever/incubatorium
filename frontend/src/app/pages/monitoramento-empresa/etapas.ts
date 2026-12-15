@@ -1,4 +1,5 @@
 import { FORMAS_INGRESSO } from '../questionario/etapas';
+import { Titulacao } from '../../core/models/questionario';
 
 /**
  * As etapas do monitoramento semestral, transcritas do Google Forms que a
@@ -52,6 +53,82 @@ export interface EtapaMonitoramento {
 const SIM_NAO = ['Sim', 'Não'];
 const AJUDA_VALOR = 'Escreva o valor sem o R$.';
 const SE_NAO_ZERO = 'Caso a resposta anterior seja negativa, coloque este valor como 0.';
+
+const contagem = (de: number, ate: number, ultimo: string): string[] => [
+  ...Array.from({ length: ate - de + 1 }, (_, i) => String(de + i)),
+  ultimo,
+];
+const EQUIPE = contagem(1, 20, 'Mais de 20');
+const TITULACAO = contagem(0, 15, 'Mais de 15');
+
+/** O número como as listas o oferecem: acima do teto vira a última opção. */
+const naLista = (n: number, opcoes: readonly string[]): string =>
+  opcoes.includes(String(n)) ? String(n) : opcoes[opcoes.length - 1];
+
+/**
+ * Equipe e titulação já preenchidas a partir da etapa 4 do plano, para o avaliador
+ * só conferir. O plano guarda o curso, não o nível: sem pista de pós ou de técnico
+ * no texto, quem tem curso conta como graduado e quem não tem, como ensino médio.
+ */
+/** Titulação do membro → contador do monitoramento. */
+const CONTADOR: Record<
+  Titulacao,
+  'ensino_medio' | 'tecnico' | 'graduados' | 'mestres' | 'doutores'
+> = {
+  ensino_medio: 'ensino_medio',
+  tecnico: 'tecnico',
+  graduacao: 'graduados',
+  mestrado: 'mestres',
+  doutorado: 'doutores',
+};
+
+/**
+ * Total e titulação da equipe a partir da etapa 4 do plano. Conta pela
+ * titulação escolhida no membro; o membro antigo, gravado só com o texto livre
+ * da formação, ainda é deduzido pelo texto.
+ */
+export function equipeDoPlano(
+  membros: readonly { titulacao?: Titulacao; formacao_academica?: string }[],
+): Record<string, string> {
+  const n = { ensino_medio: 0, tecnico: 0, graduados: 0, mestres: 0, doutores: 0 };
+  for (const m of membros) {
+    if (m.titulacao) {
+      n[CONTADOR[m.titulacao]]++;
+      continue;
+    }
+    const f = (m.formacao_academica ?? '').toLowerCase();
+    if (/doutor|phd/.test(f)) n.doutores++;
+    else if (/mestr/.test(f)) n.mestres++;
+    else if (/t[ée]cnic/.test(f)) n.tecnico++;
+    else if (!f.trim() || /m[ée]dio/.test(f)) n.ensino_medio++;
+    else n.graduados++;
+  }
+  const r: Record<string, string> = {};
+  if (membros.length) r['equipe_total'] = naLista(membros.length, EQUIPE);
+  for (const [k, v] of Object.entries(n)) r[`titulacao_${k}`] = naLista(v, TITULACAO);
+  return membros.length ? r : {};
+}
+
+/**
+ * A soma da titulação não bate com o total da equipe? Devolve o aviso, ou ''.
+ * "Mais de N" conta como N+1: basta para notar a diferença.
+ */
+export function somaDaEquipe(r: Readonly<Record<string, unknown>>): string {
+  const num = (v: unknown): number | null => {
+    if (typeof v !== 'string' || !v) return null;
+    const d = parseInt(v.replace(/\D/g, ''), 10);
+    return Number.isNaN(d) ? null : v.startsWith('Mais') ? d + 1 : d;
+  };
+  const total = num(r['equipe_total']);
+  const partes = ['ensino_medio', 'tecnico', 'graduados', 'mestres', 'doutores'].map((k) =>
+    num(r[`titulacao_${k}`]),
+  );
+  if (total === null || partes.some((p) => p === null)) return '';
+  const soma = partes.reduce<number>((a, p) => a + (p ?? 0), 0);
+  return soma === total
+    ? ''
+    : `A soma da titulação (${soma}) não bate com o total da equipe (${total}).`;
+}
 
 /** O Forms escreve a última opção de dois jeitos, conforme o eixo. */
 const planejamento = (
@@ -154,6 +231,34 @@ export const ETAPAS_MONITORAMENTO: readonly EtapaMonitoramento[] = [
     campos: [
       {
         secao: 'Equipe',
+        nome: 'equipe_total',
+        tipo: 'suspensa',
+        rotulo: 'Qual o número total de pessoas na equipe?',
+        opcoes: EQUIPE,
+        obrigatorio: true,
+      },
+      {
+        nome: 'titulacao_aviso',
+        tipo: 'aviso',
+        rotulo: 'Titulação da equipe: marque quantas pessoas há em cada nível.',
+        largo: true,
+      },
+      ...(
+        [
+          ['ensino_medio', 'Ensino médio'],
+          ['tecnico', 'Técnico'],
+          ['graduados', 'Graduados'],
+          ['mestres', 'Mestres'],
+          ['doutores', 'Doutores'],
+        ] as const
+      ).map(([nome, rotulo]): CampoMonitoramento => ({
+        nome: `titulacao_${nome}`,
+        tipo: 'suspensa',
+        rotulo,
+        opcoes: TITULACAO,
+        obrigatorio: true,
+      })),
+      {
         nome: 'mao_de_obra',
         tipo: 'escolha',
         rotulo: 'A equipe possui toda a mão de obra necessária para desenvolver o negócio?',

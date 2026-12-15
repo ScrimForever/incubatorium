@@ -24,9 +24,10 @@ import { forkJoin } from 'rxjs';
 import { NgTemplateOutlet } from '@angular/common';
 import { Painel } from '../../shared/components/painel/painel';
 
-import { APP_ROUTES } from '../../core/constants/app-constants';
+import { APP_ROUTES, UFS } from '../../core/constants/app-constants';
 import { destinoPara } from '../../core/guards/plano-guard';
 import { ApiError, SessionUser } from '../../core/models/auth';
+import { LocalidadesService } from '../../core/services/localidades';
 import {
   AjusteEtapa,
   Anexo,
@@ -67,7 +68,7 @@ import { TopoSessao } from '../../shared/components/topo-sessao/topo-sessao';
 import { ImprimirPlano } from '../../shared/components/imprimir-plano/imprimir-plano';
 import { DesignarAvaliadoresModal } from '../../shared/components/designar-avaliadores-modal/designar-avaliadores-modal';
 import { VisualizadorArquivo } from '../../shared/components/visualizador-arquivo/visualizador-arquivo';
-import { Mascara, mascararValorSalvo } from '../../shared/directives/mascara';
+import { formatarCep, Mascara, mascararValorSalvo } from '../../shared/directives/mascara';
 import { focarSemRolar, rolarAte, rolarAteCampo } from '../../shared/rolagem/rolagem';
 import { ComAlteracoes } from '../../core/guards/saida-guard';
 import { salvarComo } from '../../shared/salvar-como';
@@ -86,7 +87,7 @@ import {
   FORMACOES,
   ROTULO_CURTO,
   ROTULO_TITULACAO,
-  TITULACOES,
+  TITULACOES_SELECIONAVEIS,
   etapaPorNumero,
 } from './etapas';
 import { ToastService } from '../../core/services/toast';
@@ -320,7 +321,10 @@ export class Questionario implements OnInit, ComAlteracoes {
   /** Campo travado e sem texto não é um convite a escrever: é um "não houve". */
   protected readonly placeholderComentario = computed(() => {
     if (this.formularioAberto()) {
-      return 'Adicione suas notas e observações sobre esta etapa…';
+      // Trava o campo até escolher uma nota de 1 a 5 (pedido do Scrim, 14/12/2026).
+      return this.valorEmTela()
+        ? 'Adicione suas notas e observações sobre esta etapa…'
+        : 'Dê uma nota de 1 a 5 para liberar este campo.';
     }
     // Etapa sem nota nenhuma não tem comentário "faltando": quem explica é o
     // aviso no rodapé do card.
@@ -340,6 +344,18 @@ export class Questionario implements OnInit, ComAlteracoes {
 
   /** Situação do plano lido, para a barra saber se já houve decisão. */
   protected readonly statusPlano = signal<StatusQuestionario | null>(null);
+  /**
+   * Já teve avaliadores designados — o status não muda (19/11/2026), só o
+   * rótulo do botão e o selo. `GET /usuarios/{email}/plano` não traz
+   * `avaliado_admin` (divergência 18, só o `/questionario/todos` tem), então
+   * sem ter designado nesta mesma sessão (`designadoNestaSessao`) o único
+   * sinal confiável é a própria etapa já ter nota: nota não existe sem
+   * designação antes.
+   */
+  private readonly designadoNestaSessao = signal(false);
+  protected readonly jaDesignado = computed(
+    () => this.designadoNestaSessao() || this.etapasAvaliadas() > 0,
+  );
   /** Nome da conta dona do plano, para o topo da coordenação. */
   protected readonly nomeDono = signal('');
   /**
@@ -426,6 +442,7 @@ export class Questionario implements OnInit, ComAlteracoes {
   protected designado(): void {
     this.designando.set(false);
     this.toast.sucesso('Avaliadores designados. O plano segue aguardando aprovação.');
+    this.designadoNestaSessao.set(true);
     this.carregarParaAvaliacao();
   }
 
@@ -437,98 +454,6 @@ export class Questionario implements OnInit, ComAlteracoes {
     const decisao = this.decisao();
     return !this.ehAvaliacao() && decisao?.status === 'rejeitado' ? decisao : null;
   });
-
-  // ----- aprovação (só a coordenação, com as nove etapas avaliadas) -----
-
-  /** As nove etapas já têm nota: só então a coordenação pode aprovar. */
-  protected readonly todasAvaliadas = computed(() =>
-    NUMEROS_ETAPA.every((n) => !!this.json()[String(n) as ChaveEtapa].avaliacao),
-  );
-  protected readonly confirmandoAprovacao = signal(false);
-  protected readonly salvandoAprovacao = signal(false);
-
-  protected abrirAprovacao(): void {
-    this.confirmandoAprovacao.set(true);
-  }
-
-  protected fecharAprovacao(): void {
-    if (this.confirmandoAprovacao() && !this.salvandoAprovacao()) {
-      this.confirmandoAprovacao.set(false);
-    }
-  }
-
-  protected confirmarAprovacao(): void {
-    if (this.salvandoAprovacao()) {
-      return;
-    }
-    this.salvandoAprovacao.set(true);
-    this.limparAvisos();
-    this.planos
-      .aprovar(this.email())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (plano) => {
-          this.json.set(plano.json_questionario);
-          this.statusPlano.set(plano.status_questionario);
-          this.salvandoAprovacao.set(false);
-          this.confirmandoAprovacao.set(false);
-          this.toast.sucesso('Plano aprovado.');
-        },
-        error: (err: ApiError) => {
-          this.salvandoAprovacao.set(false);
-          this.confirmandoAprovacao.set(false);
-          this.mensagemErro.set(err.message);
-        },
-      });
-  }
-
-  // ----- devolução de um plano em análise (só a coordenação) -----
-
-  protected readonly devolvendo = signal(false);
-  protected readonly salvandoDevolucao = signal(false);
-  protected readonly motivoDevolucao = signal('');
-  protected readonly motivoValido = computed(() => this.motivoDevolucao().trim().length > 0);
-
-  protected abrirDevolucao(): void {
-    this.motivoDevolucao.set('');
-    this.devolvendo.set(true);
-  }
-
-  protected fecharDevolucao(): void {
-    if (this.devolvendo() && !this.salvandoDevolucao()) {
-      this.devolvendo.set(false);
-    }
-  }
-
-  protected escreverMotivo(evento: Event): void {
-    this.motivoDevolucao.set((evento.target as HTMLTextAreaElement).value);
-  }
-
-  /** O plano vai para `rejeitado`; o incubado lê o motivo quando a coordenação reabrir. */
-  protected confirmarDevolucao(): void {
-    if (!this.motivoValido() || this.salvandoDevolucao()) {
-      return;
-    }
-    this.salvandoDevolucao.set(true);
-    this.limparAvisos();
-    this.planos
-      .devolver(this.email(), this.motivoDevolucao())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (plano) => {
-          this.json.set(plano.json_questionario);
-          this.statusPlano.set(plano.status_questionario);
-          this.salvandoDevolucao.set(false);
-          this.devolvendo.set(false);
-          this.toast.sucesso('Plano devolvido ao incubado.');
-        },
-        error: (err: ApiError) => {
-          this.salvandoDevolucao.set(false);
-          this.devolvendo.set(false);
-          this.mensagemErro.set(err.message);
-        },
-      });
-  }
 
   // ----- reabertura de um plano devolvido (só a coordenação) -----
 
@@ -571,10 +496,21 @@ export class Questionario implements OnInit, ComAlteracoes {
       });
   }
 
+  /**
+   * Já designado: o selo mostra isso em vez do status (que o backend não muda,
+   * medido em 14/12/2026) — um selo só, o mais correto para o momento.
+   */
   protected readonly rotuloStatusPlano = computed(() => {
+    if (this.jaDesignado()) {
+      return 'Aguardando aprovador';
+    }
     const status = this.statusPlano();
     return status ? ROTULO_STATUS[status] : '';
   });
+
+  protected readonly classeStatusPlano = computed(() =>
+    this.jaDesignado() ? 'selo selo--neutro' : `selo selo--${this.statusPlano() ?? ''}`,
+  );
 
   // ----- pedido de ajuste por etapa (contrato, Parte 5) -----
 
@@ -730,8 +666,84 @@ export class Questionario implements OnInit, ComAlteracoes {
   );
   protected readonly camposEtapa1 = CAMPOS_ETAPA_1;
   protected readonly formacoes = FORMACOES;
-  protected readonly titulacoes = TITULACOES;
+  protected readonly titulacoes = TITULACOES_SELECIONAVEIS;
   protected readonly rotuloTitulacao = ROTULO_TITULACAO;
+
+  // ----- etapa 1: município do negócio (UF fixa + municípios do IBGE, CEP opcional) -----
+  private readonly localidades = inject(LocalidadesService);
+  protected readonly ufs = UFS;
+  protected readonly municipioUf = signal('');
+  protected readonly municipios = signal<readonly string[]>([]);
+  protected readonly carregandoMunicipios = signal(false);
+  protected readonly erroMunicipio = signal('');
+  protected readonly cep = signal('');
+  protected readonly buscandoCep = signal(false);
+
+  protected escolherUf(evento: Event): void {
+    const uf = (evento.target as HTMLSelectElement).value;
+    this.municipioUf.set(uf);
+    this.form().get('municipio_uf')?.setValue(uf);
+    this.form().get('municipio')?.setValue('');
+    this.carregarMunicipios(uf);
+  }
+
+  protected escolherMunicipio(evento: Event): void {
+    this.form()
+      .get('municipio')
+      ?.setValue((evento.target as HTMLSelectElement).value);
+  }
+
+  /** Máscara 00000-000 enquanto digita; a ViaCEP recebe só os dígitos. */
+  protected digitarCep(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    const formatado = formatarCep(campo.value);
+    campo.value = formatado;
+    this.cep.set(formatado);
+  }
+
+  /** Preenche UF e município pelo CEP — atalho; a escolha manual segue valendo. */
+  protected buscarCep(): void {
+    this.buscandoCep.set(true);
+    this.erroMunicipio.set('');
+    this.localidades
+      .cidadeDoCep(this.cep())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ uf, municipio }) => {
+          this.buscandoCep.set(false);
+          this.municipioUf.set(uf);
+          this.form().get('municipio_uf')?.setValue(uf);
+          this.carregarMunicipios(uf, municipio);
+        },
+        error: (e: ApiError) => {
+          this.buscandoCep.set(false);
+          this.erroMunicipio.set(e.message);
+        },
+      });
+  }
+
+  private carregarMunicipios(uf: string, escolher = ''): void {
+    this.municipios.set([]);
+    this.erroMunicipio.set('');
+    if (!uf) {
+      return;
+    }
+    this.carregandoMunicipios.set(true);
+    this.localidades
+      .municipios(uf)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (lista) => {
+          this.carregandoMunicipios.set(false);
+          this.municipios.set(lista);
+          this.form().get('municipio')?.setValue(escolher);
+        },
+        error: () => {
+          this.carregandoMunicipios.set(false);
+          this.erroMunicipio.set('Não foi possível carregar os municípios do IBGE. Tente de novo.');
+        },
+      });
+  }
 
   /**
    * Nome completo e telefone do cadastro, que a etapa 1 mostra travados para o
@@ -819,7 +831,9 @@ export class Questionario implements OnInit, ComAlteracoes {
     nome: ['', Validators.required],
     // Vazio no membro antigo: editar pede a escolha antes de salvar.
     titulacao: ['' as Titulacao | '', Validators.required],
-    formacao_academica: ['', Validators.required],
+    // Opcional: nem toda titulação tem curso (ensino médio e técnico já não
+    // entram mais nas opções, mas o campo segue livre para quem quiser).
+    formacao_academica: [''],
     experiencia: [''],
     email: ['', [Validators.required, Validators.email]],
     telefone: [''],
@@ -831,8 +845,6 @@ export class Questionario implements OnInit, ComAlteracoes {
   private readonly dialogoSaida = viewChild<ElementRef<HTMLElement>>('dialogoSaida');
   private readonly dialogoAjuste = viewChild<ElementRef<HTMLElement>>('dialogoAjuste');
   private readonly dialogoReabertura = viewChild<ElementRef<HTMLElement>>('dialogoReabertura');
-  private readonly dialogoDevolucao = viewChild<ElementRef<HTMLElement>>('dialogoDevolucao');
-  private readonly dialogoAprovacao = viewChild<ElementRef<HTMLElement>>('dialogoAprovacao');
   private ultimoFoco: HTMLElement | null = null;
 
   constructor() {
@@ -845,18 +857,14 @@ export class Questionario implements OnInit, ComAlteracoes {
         this.dialogoEnvio() ??
         this.dialogoSaida() ??
         this.dialogoAjuste() ??
-        this.dialogoReabertura() ??
-        this.dialogoDevolucao() ??
-        this.dialogoAprovacao();
+        this.dialogoReabertura();
       const aberto =
         this.membroAberto() ||
         this.remocao() !== null ||
         this.confirmandoEnvio() ||
         this.saidaPendente() !== null ||
         this.pedindoAjuste() ||
-        this.reabrindo() ||
-        this.devolvendo() ||
-        this.confirmandoAprovacao();
+        this.reabrindo();
       if (aberto && dialogo) {
         this.ultimoFoco ??= document.activeElement as HTMLElement | null;
         dialogo.nativeElement.focus();
@@ -1012,6 +1020,20 @@ export class Questionario implements OnInit, ComAlteracoes {
         const valor = campo.mascara ? mascararValorSalvo(campo.mascara, salvo) : salvo;
         const extra = campo.mascara === 'cnpj' ? [cnpjValidator] : [];
         controles[campo.nome] = [valor, [...validadores(campo.obrigatorio), ...extra]];
+      }
+      const uf = String(aba['municipio_uf'] ?? '');
+      const municipio = String(aba['municipio'] ?? '');
+      controles['municipio_uf'] = [uf, Validators.required];
+      controles['municipio'] = [municipio, Validators.required];
+      this.municipioUf.set(uf);
+      this.erroMunicipio.set('');
+      if (uf && this.somenteLeitura()) {
+        // Em leitura o município gravado é a única opção: não há IBGE a pedir.
+        this.municipios.set(municipio ? [municipio] : []);
+      } else if (uf) {
+        this.carregarMunicipios(uf, municipio);
+      } else {
+        this.municipios.set([]);
       }
     }
     for (const campo of this.etapa().campos) {
@@ -1277,8 +1299,6 @@ export class Questionario implements OnInit, ComAlteracoes {
     this.cancelarSaida();
     this.fecharAjuste();
     this.fecharReabertura();
-    this.fecharDevolucao();
-    this.fecharAprovacao();
   }
 
   // ----- pré-visualização de anexo -----
@@ -1648,7 +1668,7 @@ export class Questionario implements OnInit, ComAlteracoes {
 
   protected escolher(numero: NumeroEtapa, valor: 1 | 2 | 3 | 4 | 5): void {
     const atual = this.valorDe(numero);
-    // Clicar de novo no mesmo valor desmarca: é como se comenta sem pontuar.
+    // Clicar de novo no mesmo valor desmarca — e o campo de notas trava de novo.
     this.escolhido.set({ ...this.escolhido(), [String(numero)]: atual === valor ? null : valor });
   }
 
@@ -1666,11 +1686,9 @@ export class Questionario implements OnInit, ComAlteracoes {
     this.comentario.set({ ...this.comentario(), [String(numero)]: texto });
   }
 
+  /** Nota obrigatória: o comentário só existe depois de uma nota de 1 a 5 (14/12/2026). */
   protected podeAvaliar(numero: NumeroEtapa): boolean {
-    return (
-      this.salvandoNota() === null &&
-      (this.valorDe(numero) !== null || this.textoDe(numero).trim().length > 0)
-    );
+    return this.salvandoNota() === null && this.valorDe(numero) !== null;
   }
 
   /** Grava a nota desta etapa, uma requisição por etapa. */

@@ -279,6 +279,10 @@ export function temConteudo(json: JsonQuestionario): boolean {
 export function etapaCompleta(json: JsonQuestionario, numero: NumeroEtapa): boolean {
   switch (numero) {
     case 1:
+      // Município de origem (14/12/2026) é obrigatório no formulário (o
+      // `Validators.required` em `questionario.ts` barra o "Próximo"), mas fica
+      // de fora daqui: a massa de teste e o plano devolvido/corrigido de antes
+      // dessa data não têm o campo, e isso não pode travar a trilha retroativamente.
       return (
         preenchido(json['1'].nome_proponente) &&
         preenchido(json['1'].nome_negocio) &&
