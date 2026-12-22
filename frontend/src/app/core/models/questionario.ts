@@ -70,7 +70,10 @@ export const EXTENSOES_ANEXO = [
 export interface Avaliacao {
   /** E-mail de quem avaliou — vem do token, nunca da tela. */
   avaliador: string;
-  /** `null` para quem quer só comentar sem pontuar. */
+  /**
+   * Obrigatória para gravar (14/12/2026); `null` só sobrevive em avaliação antiga
+   * já gravada sem nota, salva quando ainda era permitido comentar sem pontuar.
+   */
   nota: 1 | 2 | 3 | 4 | 5 | null;
   comentario: string;
 }
@@ -139,6 +142,9 @@ interface Etapa1 extends EtapaBase {
   /** Desde 11/12/2026; plano anterior não tem. */
   forma_ingresso?: string;
   cnpj: string;
+  /** UF e município do negócio (IBGE); desde 14/12/2026, plano anterior não tem. */
+  municipio_uf?: string;
+  municipio?: string;
 }
 
 interface Etapa2 extends EtapaBase {
@@ -263,6 +269,8 @@ export interface Questionario {
   decidido_por?: string | null;
   decidido_em?: string | null;
   motivo_decisao?: string | null;
+  /** Já teve avaliadores designados (não zera ao devolver — furo do backend). */
+  avaliado_admin?: boolean | null;
 }
 
 /** O corpo de `POST` e `PUT` — é sempre o documento inteiro. */
@@ -280,6 +288,8 @@ export function documentoVazio(): JsonQuestionario {
       nome_negocio: '',
       setor_atuacao: '',
       cnpj: '',
+      municipio_uf: '',
+      municipio: '',
       avaliacao: null,
       ajuste: null,
     },

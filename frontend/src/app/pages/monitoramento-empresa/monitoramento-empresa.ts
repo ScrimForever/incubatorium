@@ -34,7 +34,14 @@ import { ToastService } from '../../core/services/toast';
 import { Icone } from '../../shared/components/icone/icone';
 import { Mascara, formatarMoeda } from '../../shared/directives/mascara';
 import { Painel } from '../../shared/components/painel/painel';
-import { CampoMonitoramento, ETAPAS_MONITORAMENTO, NOTAS_EIXO, OPCAO_OUTRO } from './etapas';
+import {
+  CampoMonitoramento,
+  equipeDoPlano,
+  ETAPAS_MONITORAMENTO,
+  NOTAS_EIXO,
+  OPCAO_OUTRO,
+  somaDaEquipe,
+} from './etapas';
 
 type Resposta = RespostaMonitoramento;
 
@@ -119,6 +126,8 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
   protected readonly cep = signal('');
   protected readonly buscandoCep = signal(false);
   protected readonly ufEscolhida = computed(() => texto(this.respostas()['municipio_uf']));
+  /** A soma da titulação não bate com o total da equipe: aviso abaixo do bloco. */
+  protected readonly avisoSoma = computed(() => somaDaEquipe(this.respostas()));
 
   protected readonly user = signal<SessionUser | null>(null);
   protected readonly etapas = ETAPAS_MONITORAMENTO;
@@ -165,6 +174,11 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
     };
     return campos.filter((c) => !c.seSim).map((c) => vista(c));
   });
+
+  /** Forma de ingresso: renderizada junto do Avaliador, na mesma linha (14/12/2026). */
+  protected readonly campoFormaIngresso = computed(() =>
+    this.campos().find((c) => c.campo.nome === 'forma_ingresso'),
+  );
 
   private readonly completas = computed(() => {
     const r = this.respostas();
@@ -258,6 +272,18 @@ export class MonitoramentoEmpresa implements OnInit, ComAlteracoes {
           const ingresso = plano.json_questionario?.['1']?.forma_ingresso?.trim();
           if (ingresso) {
             this.preencher('forma_ingresso', ingresso);
+          }
+          // Município de origem: desde 14/12/2026 o plano já traz; antigo segue em branco.
+          const uf = plano.json_questionario?.['1']?.municipio_uf?.trim();
+          const municipio = plano.json_questionario?.['1']?.municipio?.trim() ?? '';
+          if (uf) {
+            this.preencher('municipio_uf', uf);
+            this.carregarMunicipios(uf, municipio);
+          }
+          // Equipe e titulação a partir da etapa 4 do plano: só para conferir.
+          const membros = plano.json_questionario?.['4']?.equipe ?? [];
+          for (const [campo, valor] of Object.entries(equipeDoPlano(membros))) {
+            this.preencher(campo, valor);
           }
         },
         error: (e: ApiError) => this.mensagemErro.set(e.message),

@@ -1,7 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 
 import { entrarComo } from './contas';
-import { SENHA, apagarConta, criarConta, plano } from './massa';
+import { SENHA, apagarConta, criarConta, gravarPlano, plano, planoCompleto } from './massa';
 
 /**
  * O incubado preenche as nove etapas pela tela, com anexos de verdade, e envia.
@@ -61,6 +61,9 @@ test('preenche as nove etapas, anexa, baixa e apaga arquivo, e envia para análi
   await page.locator('#forma_ingresso').fill('Startup');
   await page.getByRole('option', { name: 'Startup Campos' }).click();
   await page.getByPlaceholder('00.000.000/0000-00').fill('11222333000181');
+  // Município de origem (14/12/2026): obrigatório, sem CEP aqui — direto pelos selects.
+  await page.getByLabel('Estado').selectOption('SP');
+  await page.getByLabel('Município', { exact: true }).selectOption('São Paulo');
   await proximo(page, 'Canvas');
 
   // 2 e 3 — texto longo
@@ -76,7 +79,7 @@ test('preenche as nove etapas, anexa, baixa e apaga arquivo, e envia para análi
   const membro = page.getByRole('dialog');
   await membro.getByPlaceholder('Ex.: João Paulo Ferreira').fill('Membro PW');
   await membro.getByLabel(/Titulação/).selectOption('graduacao');
-  await membro.getByPlaceholder('Ex.: Engenharia de Produção').fill('Engenharia');
+  await membro.getByPlaceholder('Selecione').fill('Engenharia');
   await membro.getByPlaceholder('Ex.: joao.ferreira@teccampos.com').fill('membro.pw@teccampos.com');
   await membro.getByRole('button', { name: 'Adicionar' }).click();
   await expect(page.getByText('Membro PW')).toBeVisible();
@@ -133,4 +136,42 @@ test('preenche as nove etapas, anexa, baixa e apaga arquivo, e envia para análi
   expect((json['4'].equipe as unknown[]).length).toBe(1);
   expect((json['6'].arquivos as { nome: string }[]).map((a) => a.nome)).toEqual(['mercado.pdf']);
   expect((json['9'].arquivos as { nome: string }[]).map((a) => a.nome)).toEqual(['financeiro.csv']);
+});
+
+test('curso/área de formação é sempre opcional, e ensino médio/técnico saíram da titulação (14/12/2026)', async ({
+  page,
+  request,
+}) => {
+  const outra = await criarConta(request, 'incubado');
+  try {
+    // Etapas 1 a 3 pré-preenchidas pela API, só para liberar a trilha até a Equipe.
+    const { id } = await plano(request, outra.email);
+    await gravarPlano(request, id, 'pendente', planoCompleto('Negócio Sem Curso PW'));
+
+    await entrarComo(page, outra.email, SENHA);
+    await page.goto('/questionario');
+    await page.getByRole('button', { name: /4\. Equipe/ }).click();
+    await page.getByRole('button', { name: 'Adicionar membro' }).click();
+    const membro = page.getByRole('dialog');
+
+    // Ensino médio e técnico não são mais opção: só ensino superior.
+    const titulacao = membro.getByLabel(/Titulação/);
+    await expect(titulacao.getByRole('option', { name: 'Ensino médio' })).toHaveCount(0);
+    await expect(titulacao.getByRole('option', { name: 'Técnico' })).toHaveCount(0);
+    await expect(titulacao.getByRole('option', { name: 'Graduação' })).toHaveCount(1);
+
+    // Curso/área de formação é sempre visível, com placeholder "Selecione", e opcional.
+    await titulacao.selectOption('doutorado');
+    const formacao = membro.getByPlaceholder('Selecione');
+    await expect(formacao).toBeVisible();
+
+    await membro.getByPlaceholder('Ex.: João Paulo Ferreira').fill('Sem Curso PW');
+    await membro
+      .getByPlaceholder('Ex.: joao.ferreira@teccampos.com')
+      .fill('semcurso.pw@teccampos.com');
+    await membro.getByRole('button', { name: 'Adicionar' }).click();
+    await expect(page.getByText('Sem Curso PW')).toBeVisible();
+  } finally {
+    await apagarConta(request, outra.id);
+  }
 });

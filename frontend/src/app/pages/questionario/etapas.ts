@@ -263,6 +263,16 @@ export const TITULACOES = (Object.keys(ROTULO_TITULACAO) as Titulacao[]).map((va
 }));
 
 /**
+ * Titulação selecionável no cadastro de membro (14/12/2026): só ensino superior,
+ * que é quem tem curso/área de formação para preencher. Ensino médio e técnico
+ * continuam existindo no tipo (monitoramento conta membro antigo com essa
+ * titulação), só não entram mais como opção nova aqui.
+ */
+export const TITULACOES_SELECIONAVEIS = TITULACOES.filter(
+  (t) => t.valor !== 'ensino_medio' && t.valor !== 'tecnico',
+);
+
+/**
  * Formações sugeridas no cadastro de membro da equipe (etapa 4). Também são só
  * sugestões: o membro grava o texto do campo.
  */
@@ -293,8 +303,6 @@ export const FORMACOES: readonly string[] = [
   'Psicologia',
   'Publicidade e Propaganda',
   'Sistemas de Informação',
-  'Ensino técnico',
-  'Ensino médio',
 ];
 
 /**

@@ -67,30 +67,16 @@ test('consultor pede ajuste: plano volta a pendente e o incubado vê o alerta', 
   await expect(page.getByText('Ajuste pedido nesta etapa: Detalhe o público-alvo.')).toBeVisible();
 });
 
-test('coordenação aprova com as nove notas e o incubado vê o plano aprovado', async ({
+test('plano aprovado (gravado direto, sem Aprovar na tela — botão removido): incubado vê o plano', async ({
   page,
   request,
 }) => {
   await gravarPlano(
     request,
     massa.planoId,
-    'aguardando_aprovacao',
+    'aprovado',
     comNoveNotas(planoCompleto('Negócio aprovado PW'), massa.consultor),
   );
-  await entrar(page, 'admin');
-  await page.goto(`/planos-de-negocio/${massa.incubado}`);
-  const aprovar = page.getByRole('button', { name: 'Aprovar', exact: true });
-  await expect(aprovar).toBeEnabled();
-  await aprovar.click();
-  const gravou = page.waitForResponse(
-    (r) => /\/api\/questionario\/\d+$/.test(r.url()) && r.request().method() === 'PUT',
-  );
-  await page
-    .getByRole('alertdialog', { name: 'Aprovar plano' })
-    .getByRole('button', { name: 'Aprovar plano' })
-    .click();
-  expect((await gravou).status()).toBe(200);
-  expect((await plano(request, massa.incubado)).status_questionario).toBe('aprovado');
 
   await entrarComo(page, massa.incubado, SENHA);
   await page.goto('/meu-plano');

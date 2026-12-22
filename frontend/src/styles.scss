@@ -679,6 +679,11 @@ code {
   color: var(--texto-suave);
 }
 
+/* Segundo selo na mesma célula (ex.: situação + um aviso extra). */
+.selo + .selo {
+  margin-left: 6px;
+}
+
 /* Papéis do sistema */
 .selo--admin {
   background: rgba(36, 105, 179, 0.08);

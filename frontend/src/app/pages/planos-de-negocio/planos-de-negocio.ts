@@ -34,6 +34,8 @@ interface Linha extends PlanoResumo {
   readonly classeStatus: string;
   readonly rota: string;
   readonly emAnalise: boolean;
+  /** Já designou avaliadores: o status não muda (19/11/2026), só o rótulo da ação. */
+  readonly jaDesignado: boolean;
   readonly quando: string;
   readonly negocio: string;
   readonly proponente: string;
@@ -117,18 +119,30 @@ export class PlanosDeNegocio implements OnInit {
         noPeriodo(plano.atualizado_em ?? plano.criado_em, this.desde(), this.ate()),
       )
       .sort((a, b) => quando(b) - quando(a))
-      .map((plano) => ({
-        ...plano,
-        rotuloStatus: ROTULO_STATUS[plano.status_questionario],
-        classeStatus: `selo selo--${plano.status_questionario}`,
-        rota: APP_ROUTES.planoDe(plano.usuario_email),
-        emAnalise: plano.status_questionario === 'aguardando_aprovacao',
-        quando: dataLegivel(plano.atualizado_em ?? plano.criado_em),
-        // Etapa 1 ainda vazia: a linha diz que falta o dado, e não um e-mail no
-        // lugar do nome.
-        negocio: plano.nome_negocio || 'Empresa sem nome',
-        proponente: plano.nome_proponente || plano.usuario_email,
-      }));
+      .map((plano) => {
+        // Já designado: o selo mostra isso em vez do status, que o backend não
+        // muda (medido em 14/12/2026) — um selo só, o mais correto para o
+        // momento, em vez de "Aguardando aprovação" ao lado de "Avaliadores
+        // designados".
+        const jaDesignado = !!plano.avaliadoAdmin;
+        return {
+          ...plano,
+          rotuloStatus: jaDesignado
+            ? 'Aguardando aprovador'
+            : ROTULO_STATUS[plano.status_questionario],
+          classeStatus: jaDesignado
+            ? 'selo selo--neutro'
+            : `selo selo--${plano.status_questionario}`,
+          rota: APP_ROUTES.planoDe(plano.usuario_email),
+          emAnalise: plano.status_questionario === 'aguardando_aprovacao',
+          jaDesignado,
+          quando: dataLegivel(plano.atualizado_em ?? plano.criado_em),
+          // Etapa 1 ainda vazia: a linha diz que falta o dado, e não um e-mail
+          // no lugar do nome.
+          negocio: plano.nome_negocio || 'Empresa sem nome',
+          proponente: plano.nome_proponente || plano.usuario_email,
+        };
+      });
   });
 
   protected readonly totalPaginas = computed(() =>

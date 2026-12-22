@@ -15,6 +15,8 @@ export interface PlanoResumo {
    */
   nome_proponente?: string;
   nome_negocio?: string;
+  /** Já teve avaliadores designados — muda o rótulo da ação, não o status. */
+  avaliadoAdmin?: boolean;
 }
 
 /**

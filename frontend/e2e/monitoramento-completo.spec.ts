@@ -186,6 +186,28 @@ test('respostas "Sim" com valores e município pelo CEP chegam à API', async ({
   expect(resp['nota_capital']).toBe('4');
 });
 
+test('município do plano (14/12/2026) chega pré-preenchido, sem precisar do CEP', async ({
+  page,
+  request,
+}) => {
+  const outra = await criarConta(request, 'incubado');
+  try {
+    const { id } = await plano(request, outra.email);
+    const json = planoCompleto('Empresa Com Município PW');
+    (json['1'] as Record<string, unknown>)['municipio_uf'] = 'RJ';
+    (json['1'] as Record<string, unknown>)['municipio'] = 'Macaé';
+    await gravarPlano(request, id, 'aprovado', json);
+
+    await entrar(page, 'admin');
+    await page.goto(`/monitoramento/${encodeURIComponent(outra.email)}`);
+    await expect(page.getByLabel('Estado')).toHaveValue('RJ');
+    await expect(page.getByLabel('Município', { exact: true })).toHaveValue('Macaé');
+    await expect(page.locator('#mon-cep')).toHaveValue('');
+  } finally {
+    await apagarConta(request, outra.id);
+  }
+});
+
 test('cada selo enviado abre o registro como foi gravado, só para leitura', async ({ page }) => {
   await entrar(page, 'admin');
   await page.goto('/monitoramento');
